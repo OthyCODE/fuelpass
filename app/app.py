@@ -5,6 +5,7 @@ Run from the project root:  streamlit run app/app.py
 Visual style (colours, chart template, CSS): app/theme.py and .streamlit/config.toml
 """
 
+import importlib
 from pathlib import Path
 
 import pandas as pd
@@ -12,6 +13,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import theme as th
+
+# Streamlit Cloud re-runs this script after a push but keeps imported modules in
+# memory: reload the theme so style changes appear without a manual reboot.
+th = importlib.reload(th)
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "outputs"
