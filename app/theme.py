@@ -192,7 +192,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 
 /* hero */
-.fp-hero {{ display: grid; grid-template-columns: 1.25fr 1fr; gap: 2rem; align-items: center;
+.fp-hero {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: center;
             padding: 0.5rem 0 1.6rem 0; }}
 .fp-chip {{ display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.8rem;
             border: 1px solid rgba(255,176,32,0.35); border-radius: 999px;
@@ -219,7 +219,7 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 .fp-linkedin:hover {{ background: #0B74DA; box-shadow: 0 10px 24px rgba(10,102,194,0.5); }}
 .fp-github {{ background: #161B22; border: 1px solid rgba(255,255,255,0.16); }}
 .fp-github:hover {{ background: #21262D; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }}
-.fp-illu {{ width: 100%; max-width: 460px; height: auto; display: block; margin-left: auto; }}
+.fp-illu {{ width: 100%; max-width: 620px; height: auto; display: block; margin-left: auto; }}
 
 /* hero animation (light, and off for readers who prefer less motion) */
 .fp-draw {{ stroke-dasharray: 1; stroke-dashoffset: 1; animation: fpDraw 2.2s ease-out .2s forwards; }}
@@ -250,11 +250,13 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
                 background: rgba(255,106,61,0.12); border: 1px solid rgba(255,176,32,0.25); }}
 .fp-kpi-label {{ font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em;
                  text-transform: uppercase; color: {INK_2}; }}
-.fp-kpi-value {{ font-family: {HEAD_FONT}; font-size: clamp(2.1rem, 3vw, 2.7rem); font-weight: 700;
+.fp-kpi-value {{ font-family: {HEAD_FONT}; font-size: clamp(2.7rem, 3.8vw, 3.4rem); font-weight: 700;
                  line-height: 1.05; letter-spacing: -0.03em; margin: 1rem 0 0.2rem 0; }}
 .fp-kpi-unit {{ white-space: nowrap; font-family: {TEXT_FONT}; font-size: 0.95rem; font-weight: 500; color: {INK_2};
                 margin-left: 0.35rem; letter-spacing: 0; }}
-.fp-kpi-text {{ font-size: 0.95rem; color: {INK_2}; line-height: 1.55; margin-top: 0.6rem; }}
+.fp-kpi-headline {{ font-size: 1.08rem; font-weight: 600; color: {INK}; line-height: 1.4; margin-top: 0.7rem; }}
+.fp-kpi-text {{ font-size: 0.85rem; color: {INK_2}; line-height: 1.55; margin-top: 0.7rem;
+                padding-top: 0.7rem; border-top: 1px solid {BORDER}; }}
 .fp-kpi-text b {{ color: {INK}; font-weight: 600; }}
 .fp-caveat {{ color: {INK_3}; font-size: 0.88rem; margin: 0.9rem 0 0 0; }}
 
@@ -328,15 +330,18 @@ def hero(chip: str, subtitle: str, author: str, linkedin: str, github: str) -> N
         unsafe_allow_html=True)
 
 
-def kpi(icon: str, label: str, value: str, unit: str, text_html: str) -> None:
-    """Key-result card. text_html is built by the app from numbers, not user input."""
+def kpi(icon: str, label: str, value: str, unit: str, headline: str, detail_html: str) -> None:
+    """Key-result card: big number, a short headline (max 12 words), smaller detail.
+    detail_html is built by the app from numbers, not user input."""
+    assert len(headline.split()) <= 12, headline
     st.markdown(
         f'<div class="fp-card fp-kpi"><div class="fp-kpi-head">'
         f'<span class="fp-kpi-icon">{ICONS[icon]}</span>'
         f'<span class="fp-kpi-label">{html.escape(label)}</span></div>'
         f'<div class="fp-kpi-value"><span class="fp-grad" style="white-space:nowrap">{html.escape(value)}</span>'
         f'<span class="fp-kpi-unit">{html.escape(unit)}</span></div>'
-        f'<div class="fp-kpi-text">{text_html}</div></div>',
+        f'<div class="fp-kpi-headline">{html.escape(headline)}</div>'
+        f'<div class="fp-kpi-text">{detail_html}</div></div>',
         unsafe_allow_html=True)
 
 

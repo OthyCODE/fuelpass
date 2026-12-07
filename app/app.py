@@ -109,6 +109,9 @@ with tabs[0]:
     with k1:
         th.kpi("updown", "Rockets & feathers · 2022–2026", f"{full['asimmetria_7g']:+.2f}",
                "cents",
+               "Oil-cost rises reached prices faster than falls."
+               if full["asimmetria_7g_lo"] > 0 else
+               "No clear gap between oil-cost rises and falls.",
                f"After 7 days, a 1-cent rise in crude oil has moved the price before "
                f"taxes <b>{full['asimmetria_7g']:.2f} cents more</b> than a 1-cent fall "
                f"({interval_text(full['asimmetria_7g_lo'], full['asimmetria_7g_hi'])}). "
@@ -124,7 +127,8 @@ with tabs[0]:
     with k2:
         th.kpi("percent", "Excise changes", f"{lo7:.0%}–{hi7:.0%}" if hi7 - lo7 >= 0.005
                else f"{lo7:.0%}", "",
-               f"of the <b>{top['delta_tassa'].iloc[0] * 100:+.1f}-cent</b> tax change of "
+               f"of the {top_day:%-d %b %Y} tax change passed on in 7 days.",
+               f"Share of the <b>{top['delta_tassa'].iloc[0] * 100:+.1f}-cent</b> tax change of "
                f"{top_day:%-d %B %Y} reached the pump within 7 days: the largest change "
                "that passes the pre-trend check. The big cuts of 2022 and 2026 fail it "
                "and are shown with caution.")
@@ -135,6 +139,7 @@ with tabs[0]:
             & (cm["variabile"] == "sd_cent")].set_index("finestra")["coef_post"]
     with k3:
         th.kpi("sign", "Average-price sign · Aug 2023", "Not robust", "",
+               "The estimated effect changes a lot with the time window.",
                "Change in price dispersion inside provinces after the sign: "
                f"<b>{cm['6 mesi']:+.2f} cents</b> comparing ±6 months, "
                f"<b>{cm['12 mesi']:+.2f} cents</b> comparing ±12 months. The result "
