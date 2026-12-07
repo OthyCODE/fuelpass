@@ -85,8 +85,8 @@ th.hero(
 
 FUEL_PILL = {"benzina": ":material/local_gas_station: Petrol",
              "gasolio": ":material/local_shipping: Diesel"}
-fuel = st.pills("Fuel", list(FUEL_PILL), format_func=FUEL_PILL.get, default="benzina",
-                key="fuel", label_visibility="collapsed") or "benzina"
+fuel = st.pills("Fuel", list(FUEL_PILL), format_func=FUEL_PILL.get, default="gasolio",
+                key="fuel", label_visibility="collapsed") or "gasolio"
 
 tabs = st.tabs([":material/space_dashboard: Overview",
                 ":material/rocket_launch: Rockets & feathers",

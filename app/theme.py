@@ -219,7 +219,7 @@ HERO_SVG = (
     '<path d="M148 118c34 0 36 52 26 92" stroke="#2A3456" stroke-width="7" fill="none" stroke-linecap="round"/>'
     '<rect x="164" y="206" width="18" height="30" rx="5" fill="#2A3456"/>'
     # rocket line (costs up, prices up fast)
-    '<path class="fp-draw" pathLength="1" d="M188 246L228 222L262 230L306 156L356 78" '
+    '<path class="fp-draw" d="M188 246L228 222L262 230L306 156L356 78" '
     'stroke="url(#fpFuel)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
     '<g transform="translate(360 72) rotate(32)"><g class="fp-rocket">'
     '<path d="M0-14C7-7 7 6 5 11H-5C-7 6-7-7 0-14z" fill="#FFB020"/>'
@@ -227,7 +227,7 @@ HERO_SVG = (
     '<path d="M-5 5L-10 12H-4zM5 5L10 12H4z" fill="#FF6A3D"/>'
     '<path class="fp-flame" d="M-3 12Q0 22 3 12z" fill="#FF6A3D"/></g></g>'
     # feather line (costs down, prices down slowly)
-    f'<path class="fp-draw2" pathLength="1" d="M188 96C236 100 252 150 292 170S342 214 378 220" '
+    f'<path class="fp-draw2" d="M188 96C236 100 252 150 292 170S342 214 378 220" '
     f'stroke="{BLUE}" stroke-width="3" fill="none" stroke-linecap="round"/>'
     '<g transform="translate(384 222) rotate(70)"><g class="fp-feather">'
     f'<path d="M0-17C10-9 10 8 0 17C-10 8-10-9 0-17z" fill="{rgba(BLUE, 0.22)}" stroke="{BLUE}" stroke-width="1.5"/>'
@@ -265,6 +265,7 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 .fp-subtitle {{ font-size: 1.12rem; line-height: 1.6; color: {INK_2}; margin: 1.3rem 0 1.5rem 0 !important;
                 max-width: 36rem; }}
 .fp-actions {{ display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }}
+.fp-btns {{ display: flex; flex-wrap: nowrap; gap: 0.6rem; }}
 .fp-by {{ color: {INK_2}; font-size: 0.95rem; margin-right: 0.3rem; }}
 .fp-by b {{ color: {INK}; font-weight: 600; }}
 .fp-btn {{ display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.6rem 1.05rem;
@@ -280,13 +281,14 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 .fp-illu {{ width: 100%; max-width: 620px; height: auto; display: block; margin-left: auto; }}
 
 /* hero animation (light, and off for readers who prefer less motion) */
-.fp-draw {{ stroke-dasharray: 1; stroke-dashoffset: 1; animation: fpDraw 2.2s ease-out .2s forwards; }}
-.fp-draw2 {{ stroke-dasharray: 1; stroke-dashoffset: 1; animation: fpDraw 3.4s ease-in-out .5s forwards; }}
-.fp-rocket {{ opacity: 0; animation: fpFade .5s ease 2.2s forwards, fpBob 2.8s ease-in-out 2.7s infinite; }}
+.fp-draw, .fp-draw2 {{ stroke-dasharray: 400; stroke-dashoffset: 0; }}  /* 400 > path length */
+.fp-draw {{ animation: fpDraw 2.2s ease-out .2s both; }}
+.fp-draw2 {{ animation: fpDraw 3.4s ease-in-out .5s both; }}
+.fp-rocket {{ animation: fpFade .5s ease 2.2s both, fpBob 2.8s ease-in-out 2.7s infinite; }}
 .fp-flame {{ transform-box: fill-box; transform-origin: top center; animation: fpFlame .35s ease-in-out infinite alternate; }}
-.fp-feather {{ opacity: 0; animation: fpFade .6s ease 3.5s forwards, fpSway 4.5s ease-in-out 3.5s infinite; }}
-@keyframes fpDraw {{ to {{ stroke-dashoffset: 0; }} }}
-@keyframes fpFade {{ to {{ opacity: 1; }} }}
+.fp-feather {{ animation: fpFade .6s ease 3.5s both, fpSway 4.5s ease-in-out 3.5s infinite; }}
+@keyframes fpDraw {{ from {{ stroke-dashoffset: 400; }} to {{ stroke-dashoffset: 0; }} }}
+@keyframes fpFade {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
 @keyframes fpBob {{ 0%, 100% {{ transform: translateY(0); }} 50% {{ transform: translateY(-4px); }} }}
 @keyframes fpFlame {{ from {{ transform: scaleY(0.7); }} to {{ transform: scaleY(1.15); }} }}
 @keyframes fpSway {{ 0%, 100% {{ transform: rotate(-9deg) translateY(0); }} 50% {{ transform: rotate(9deg) translateY(3px); }} }}
@@ -364,7 +366,9 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 /* phones */
 @media (max-width: 900px) {{
   .fp-hero {{ grid-template-columns: 1fr; gap: 0.5rem; }}
-  .fp-illu {{ max-width: 340px; margin: 0 auto; }}
+  .fp-illu {{ max-width: 360px; margin: 0.4rem auto 0 auto; }}
+  .fp-by {{ flex-basis: 100%; }}
+  .fp-btn {{ padding: 0.55rem 0.9rem; font-size: 0.92rem; }}
   .fp-steps, .fp-footer {{ grid-template-columns: 1fr; }}
   .fp-kpi {{ min-height: 0; }}
   .block-container {{ padding-top: 1.2rem; padding-left: 1rem; padding-right: 1rem; }}
@@ -385,10 +389,11 @@ def hero(chip: str, subtitle: str, author: str, linkedin: str, github: str) -> N
         '<h1 class="fp-title">Fuel<span class="fp-grad">Pass</span></h1>'
         f'<p class="fp-subtitle">{html.escape(subtitle)}</p>'
         f'<div class="fp-actions"><span class="fp-by">by <b>{html.escape(author)}</b></span>'
+        '<span class="fp-btns">'
         f'<a class="fp-btn fp-linkedin" href="{html.escape(linkedin)}" target="_blank" '
         f'rel="noopener">{LINKEDIN_LOGO}LinkedIn</a>'
         f'<a class="fp-btn fp-github" href="{html.escape(github)}" target="_blank" '
-        f'rel="noopener">{GITHUB_LOGO}GitHub</a></div>'
+        f'rel="noopener">{GITHUB_LOGO}GitHub</a></span></div>'
         f'</div><div>{HERO_SVG}</div></div>',
         unsafe_allow_html=True)
 
