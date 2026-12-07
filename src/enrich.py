@@ -2,10 +2,14 @@
 
 Outputs:
   data/reference/province.csv          province code -> province, region, MIMIT area
-  data/clean/costi_giornalieri.parquet one row per calendar day: Brent in euro/litre
-                                       and excise duty (euro/litre) for each fuel
+  data/clean/costi_giornalieri.parquet one row per calendar day: Brent in euro/litre,
+                                       EIA New York Harbor gasoline and diesel spot
+                                       prices in euro/litre (robustness) and excise
+                                       duty (euro/litre) for each fuel
   data/clean/impianti.parquet          one row per station: brand, province,
                                        region, motorway flag, coordinates
+  data/clean/marchi_periodi.parquet    one row per station and period with the
+                                       same brand (brand of the day)
 
 Formulas (CLAUDE.md):
   Brent euro/litre = Brent USD/barrel / EURUSD / 158.987   (litres per barrel)
@@ -27,6 +31,7 @@ CLEAN = ROOT / "data" / "clean"
 
 START, END = "2022-01-01", "2026-09-30"
 LITRES_PER_BARREL = 158.987
+LITRES_PER_GALLON = 3.78541
 VAT = 1.22
 
 # ISTAT region name -> name used by MIMIT in its regional average file
@@ -82,14 +87,28 @@ def build_daily_costs() -> pd.DataFrame:
     fx.columns = ["data", "eurusd"]
     fx["data"] = pd.to_datetime(fx["data"])
 
+    # EIA spot prices of refined products (robustness check), USD per gallon
+    products = []
+    for fuel in ["benzina", "gasolio"]:
+        sp = pd.read_csv(EXT / f"{fuel}_nyh_fred.csv", keep_default_na=False)
+        sp.columns = ["data", f"{fuel}_nyh_usd_gal"]
+        sp["data"] = pd.to_datetime(sp["data"])
+        sp[f"{fuel}_nyh_usd_gal"] = pd.to_numeric(sp[f"{fuel}_nyh_usd_gal"], errors="coerce")
+        products.append(sp)
+
     # Markets are closed on weekends and holidays: carry the last value forward
     # (a pump price on Sunday reflects the latest known cost)
     allx = pd.DataFrame({"data": pd.date_range("2021-10-01", END, freq="D")})
     allx = allx.merge(brent, on="data", how="left").merge(fx, on="data", how="left")
+    for sp in products:
+        allx = allx.merge(sp, on="data", how="left")
     allx["brent_osservato"] = allx["brent_usd_bbl"].notna()
-    allx[["brent_usd_bbl", "eurusd"]] = allx[["brent_usd_bbl", "eurusd"]].ffill()
+    market = ["brent_usd_bbl", "eurusd", "benzina_nyh_usd_gal", "gasolio_nyh_usd_gal"]
+    allx[market] = allx[market].ffill()
     df = days.merge(allx, on="data", how="left")
     df["brent_eur_l"] = df["brent_usd_bbl"] / df["eurusd"] / LITRES_PER_BARREL
+    for fuel in ["benzina", "gasolio"]:
+        df[f"{fuel}_nyh_eur_l"] = df[f"{fuel}_nyh_usd_gal"] / df["eurusd"] / LITRES_PER_GALLON
 
     acc = pd.read_csv(REF / "accise.csv", parse_dates=["data_inizio", "data_fine"])
     for fuel in ["benzina", "gasolio"]:
@@ -103,8 +122,8 @@ def build_daily_costs() -> pd.DataFrame:
         if df[col].isna().any():
             raise ValueError(f"Days without excise for {fuel}: "
                              f"{df.loc[df[col].isna(), 'data'].dt.date.tolist()[:5]}")
-    if df[["brent_eur_l"]].isna().any().any():
-        raise ValueError("Missing Brent or EURUSD values")
+    if df[["brent_eur_l", "benzina_nyh_eur_l", "gasolio_nyh_eur_l"]].isna().any().any():
+        raise ValueError("Missing Brent, product spot or EURUSD values")
     return df
 
 
@@ -139,6 +158,42 @@ def build_stations(prov: pd.DataFrame) -> pd.DataFrame:
     return con.execute(q).df()
 
 
+def build_brand_periods() -> pd.DataFrame:
+    """One row per station and continuous period with the same brand.
+
+    Used to give each price the brand the station had on that day (a station
+    can change brand, e.g. from Esso to another company).
+    """
+    con = duckdb.connect()
+    return con.execute(f"""
+        WITH reg AS (
+            SELECT id_impianto, data, bandiera,
+                   CASE WHEN bandiera IS DISTINCT FROM
+                        lag(bandiera) OVER (PARTITION BY id_impianto ORDER BY data)
+                        THEN 1 ELSE 0 END AS nuovo
+            FROM read_parquet('{CLEAN / "anagrafica" / "*.parquet"}')
+        ),
+        num AS (
+            SELECT *, sum(nuovo) OVER (PARTITION BY id_impianto ORDER BY data) AS periodo
+            FROM reg
+        ),
+        per AS (
+            SELECT id_impianto, periodo, any_value(bandiera) AS bandiera,
+                   min(data) AS dal, max(data) AS al, count(*) AS giorni
+            FROM num GROUP BY id_impianto, periodo
+        )
+        -- valido_dal / valido_al cover all time without gaps: the first period also
+        -- covers earlier days, each period lasts until the day before the next one
+        SELECT *,
+               CASE WHEN row_number() OVER w = 1 THEN DATE '1900-01-01'
+                    ELSE CAST(dal AS DATE) END AS valido_dal,
+               coalesce(CAST(lead(dal) OVER w AS DATE) - 1, DATE '2100-12-31') AS valido_al
+        FROM per
+        WINDOW w AS (PARTITION BY id_impianto ORDER BY dal)
+        ORDER BY id_impianto, dal
+    """).df()
+
+
 def main() -> None:
     prov = build_province_table()
     prov.to_csv(REF / "province.csv", index=False)
@@ -148,6 +203,11 @@ def main() -> None:
     costs.to_parquet(CLEAN / "costi_giornalieri.parquet", index=False)
     print(f"costi_giornalieri: {len(costs)} days, Brent euro/l "
           f"{costs['brent_eur_l'].min():.3f}-{costs['brent_eur_l'].max():.3f}")
+
+    periods = build_brand_periods()
+    periods.to_parquet(CLEAN / "marchi_periodi.parquet", index=False)
+    changed = periods.groupby("id_impianto").size().gt(1).sum()
+    print(f"marchi_periodi: {len(periods):,} periods, {changed:,} stations changed brand")
 
     st = build_stations(prov)
     st.to_parquet(CLEAN / "impianti.parquet", index=False)

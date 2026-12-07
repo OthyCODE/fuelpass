@@ -3,7 +3,7 @@
 Source page:
 https://www.mimit.gov.it/index.php/it/open-data/elenco-dataset/carburanti-archivio-prezzi
 
-Also downloads Brent (FRED), EUR/USD (ECB), the EU Weekly Oil Bulletin, the
+Also downloads Brent and EIA gasoline/diesel spot prices (FRED), EUR/USD (ECB), the EU Weekly Oil Bulletin, the
 ISTAT municipality list and today's MIMIT snapshot (see EXTERNAL and TODAY).
 
 Downloads every quarter from Q1 2022 to the last published one (prices + station
@@ -48,6 +48,10 @@ ATTEMPTS = 3  # tries per file before giving up
 EXTERNAL = {
     # Brent spot price, USD per barrel, daily (FRED series DCOILBRENTEU)
     "brent_fred.csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",
+    # EIA spot prices of refined products, USD per gallon, daily (via FRED):
+    # New York Harbor conventional regular gasoline and ultra-low-sulfur diesel
+    "benzina_nyh_fred.csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGASNYH",
+    "gasolio_nyh_fred.csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DDFUELNYH",
     # ECB reference exchange rate, US dollars per 1 euro, daily
     "eurusd_ecb.csv": (
         "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A"

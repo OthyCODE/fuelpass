@@ -12,14 +12,14 @@ Three questions, on daily prices of ~22,000 Italian fuel stations (January 2022 
 
 Full results with tables: [`docs/risultati.md`](docs/risultati.md). Interactive dashboard: `streamlit run app/app.py`.
 
-1. **Rockets and feathers.** Over 2022–2026, diesel prices followed Brent increases faster than decreases. After 7 days the gap is +0.75 cents per cent of cost (95% interval +0.26 to +1.33), and decreases catch up after about two weeks. On the calmer 2023–2025 period alone the asymmetry is not distinguishable from zero, for both fuels and every brand. The asymmetry therefore comes from the crisis years, when wholesale diesel moved away from crude oil.
-2. **Excise cuts.** Large cuts reached the pump almost in full within a few days once oil costs are accounted for (2022: 98% after 7 days). The March 2026 cut looks only half passed on in raw data, because crude oil rose by about 70% in the same weeks. With that rise taken into account the estimate is 89–98%. Diesel-only changes in 2026: 48–77% after 7 days (difference-in-differences).
+1. **Rockets and feathers.** Over 2022–2026, diesel prices followed Brent increases faster than decreases. After 7 days the gap is +0.75 cents per cent of cost (95% interval +0.26 to +1.33), and decreases catch up after about two weeks. On the calmer 2023–2025 period alone the asymmetry is not distinguishable from zero, for both fuels and every brand. The asymmetry therefore comes from the crisis years, when wholesale diesel moved away from crude oil. Robustness check: with the refined-product spot price (EIA, New York Harbor) as cost instead of Brent, the 2022 asymmetry shrinks by about 60% but does not disappear (diesel +1.05 → +0.40, petrol +0.71 → +0.30 cents at 7 days).
+2. **Excise cuts.** Large cuts reached the pump almost in full within a few days once oil costs are accounted for (2022: 98% after 7 days). The March 2026 cut looks only half passed on in raw data, because crude oil rose by about 70% in the same weeks. With that rise taken into account the estimate is 89–98%. Diesel-only changes in 2026: 48–77% after 7 days (difference-in-differences). Each event comes with bootstrap intervals and a pre-trend check: the 18 September 2026 change fails it and is not reliable.
 3. **Average-price sign (August 2023).** No robust change in price dispersion: the sign of the estimate depends on the time window.
 
 ## Data
 
 - **MIMIT** (Italian Ministry of Enterprises) open data: prices posted at 8:00 by every station, and the station registry. 38 quarterly archives, 160.7 million price rows (118.6 million petrol and diesel rows after cleaning).
-- **Brent** crude (FRED, DCOILBRENTEU) and the **EUR/USD** rate (ECB).
+- **Brent** crude (FRED, DCOILBRENTEU), **EIA spot prices** of New York Harbor gasoline and diesel (FRED, DGASNYH and DDFUELNYH) and the **EUR/USD** rate (ECB).
 - **Excise duties**: [`data/reference/accise.csv`](data/reference/accise.csv), built by hand from the legal acts and checked against the EU Weekly Oil Bulletin.
 - **EU Weekly Oil Bulletin**: official weekly Italian prices with and without taxes, used for validation.
 

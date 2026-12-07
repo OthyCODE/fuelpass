@@ -58,7 +58,7 @@ with tabs[0]:
     fig.add_scatter(x=s["data"], y=s["c"], name="Brent crude, euro/litre")
     fig.update_layout(yaxis_title="euro per litre", hovermode="x unified",
                       legend=dict(orientation="h"), height=480)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.markdown(
         "National daily average of self-service prices communicated in the last 8 days. "
         "Net price = price / 1.22 − excise duty of the day. "
@@ -90,7 +90,7 @@ with tabs[1]:
         fig.update_layout(title="Cumulative response of the net price (cents)",
                           xaxis_title="days after the change", yaxis_title="cents",
                           legend=dict(orientation="h"), height=420)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with c2:
         fig = go.Figure()
         fig.add_scatter(x=nat["giorno"], y=nat["asimmetria_hi"], line=dict(width=0),
@@ -102,7 +102,7 @@ with tabs[1]:
         fig.update_layout(title="Asymmetry (cents per 1 cent of cost)",
                           xaxis_title="days after the change", height=420,
                           legend=dict(orientation="h"))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     row = syn[(syn["tipo_gruppo"] == "nazionale" + suffix) & (syn["carburante"] == fuel)
               & (syn["modalita"] == mode)].iloc[0]
     st.markdown(
@@ -118,6 +118,30 @@ with tabs[1]:
         "when wholesale diesel prices moved very differently from crude oil. Brent "
         "does not capture refining margins, so this is one plausible explanation, not "
         "a proof of any conduct.")
+
+    st.subheader("Robustness: cost = refined product instead of crude oil")
+    rob = load_csv("rockets_feathers/robustezza_costo.csv")
+    r = rob[rob["carburante"] == fuel].copy()
+    r["costo"] = r["costo"].map({"brent": "Brent crude",
+                                 "prodotto": "NY Harbor spot (gasoline / ULSD)"})
+    fig = go.Figure()
+    for cost, g in r.groupby("costo"):
+        fig.add_scatter(x=g["periodo"], y=g["asimmetria_7g"], mode="markers", name=cost,
+                        error_y=dict(type="data", symmetric=False,
+                                     array=g["asimmetria_7g_hi"] - g["asimmetria_7g"],
+                                     arrayminus=g["asimmetria_7g"] - g["asimmetria_7g_lo"]))
+    fig.add_hline(y=0, line_dash="dot")
+    fig.update_layout(yaxis_title="asymmetry at 7 days", height=380,
+                      legend=dict(orientation="h"), scattermode="group")
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Same national model (self service), with the cost measured by Brent or by "
+               "the EIA New York Harbor spot price of the same refined product, which "
+               "includes the refining margin. New York is not the Mediterranean market "
+               "that supplies Italy (Platts prices are not free), so this is a proxy too.")
+    st.dataframe(r[["costo", "periodo", "risposta_aumento_7g", "risposta_calo_7g",
+                    "asimmetria_7g", "asimmetria_7g_lo", "asimmetria_7g_hi",
+                    "asimmetria_14g", "phi_lungo_periodo", "theta_correzione"]].round(3),
+                 hide_index=True)
 
     st.subheader("By group (self service, 7 days after the change)")
     kinds = ["marchio", "strada", "provincia"] if period == "full" else ["marchio"]
@@ -136,8 +160,8 @@ with tabs[1]:
                              color_continuous_midpoint=0, scope="europe", height=600)
         fig.update_geos(fitbounds="locations")
         fig.update_traces(marker=dict(size=11))
-        st.plotly_chart(fig, use_container_width=True)
-        st.caption("One dot per province (mean position of its stations). "
+        st.plotly_chart(fig, width="stretch")
+        st.caption("One dot per province (mean position of its stations), whole period. "
                    "Province estimates are noisy: look at the confidence intervals "
                    "in the table before comparing two provinces.")
     g = g.sort_values("asimmetria_7g")
@@ -148,7 +172,7 @@ with tabs[1]:
                      arrayminus=g["asimmetria_7g"] - g["asimmetria_7g_lo"])))
     fig.add_vline(x=0, line_dash="dot")
     fig.update_layout(height=max(300, 18 * len(g)), xaxis_title="asymmetry at 7 days")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.dataframe(g[["gruppo", "risposta_aumento_7g", "risposta_calo_7g", "asimmetria_7g",
                     "asimmetria_7g_lo", "asimmetria_7g_hi", "p_value_wald_7g",
                     "distributori_medi"]].round(3), hide_index=True)
@@ -164,17 +188,35 @@ with tabs[2]:
                        index=len(labels) - 1)
     e = pt[(pt["data_evento"] == day) & (pt["carburante"] == fuel)]
     fig = go.Figure()
-    fig.add_scatter(x=e["k"], y=e["passthrough_grezzo"], name="raw")
-    fig.add_scatter(x=e["k"], y=e["passthrough_corretto"],
-                    name="cost-adjusted (model forecast with actual Brent)")
-    if "passthrough_did" in e and e["passthrough_did"].notna().any():
-        fig.add_scatter(x=e["k"], y=e["passthrough_did"],
-                        name="difference-in-differences (other fuel as control)")
+    series = [("grezzo", "raw"),
+              ("corretto", "cost-adjusted (model forecast with actual Brent)"),
+              ("did", "difference-in-differences (other fuel as control)")]
+    for key, label in series:
+        col = f"passthrough_{key}"
+        if col not in e or e[col].isna().all():
+            continue
+        if f"{col}_lo" in e and e[f"{col}_lo"].notna().any():
+            fig.add_scatter(x=e["k"], y=e[f"{col}_hi"], line=dict(width=0),
+                            showlegend=False, hoverinfo="skip")
+            fig.add_scatter(x=e["k"], y=e[f"{col}_lo"], line=dict(width=0),
+                            fill="tonexty", showlegend=False, hoverinfo="skip")
+        fig.add_scatter(x=e["k"], y=e[col], name=label)
     fig.add_hline(y=1, line_dash="dot", annotation_text="full pass-through")
     fig.add_vline(x=0, line_dash="dot")
     fig.update_layout(xaxis_title="days from the change", yaxis_title="share passed on",
                       legend=dict(orientation="h"), height=420)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
+    pre = load_csv("accise/pretrend.csv", ("data_evento",))
+    pr = pre[(pre["data_evento"] == day) & (pre["carburante"] == fuel)]
+    if len(pr):
+        pr = pr.iloc[0]
+        flag = bool(pr["pre_grezzo_allarme"]) if pd.notna(pr["pre_grezzo_allarme"]) else False
+        txt = (f"Before the change (days −7 to −2) the price was on average "
+               f"{pr['pre_grezzo_cent']:+.1f} cents away from day −1 "
+               f"({pr['pre_grezzo']:+.0%} of the tax change).")
+        (st.warning if flag else st.caption)(
+            txt + (" Prices were already moving: read this event with caution."
+                   if flag else ""))
     nxt = ev_f.loc[ev_f["data"] == day, "giorni_al_prossimo"].iloc[0]
     if pd.notna(nxt) and nxt <= 14:
         st.warning(f"The next excise change for this fuel came {int(nxt)} days later: "
@@ -185,12 +227,21 @@ with tabs[2]:
         "cost-adjusted version subtracts the change that the rockets-and-feathers model "
         "predicts from the actual Brent path. The difference-in-differences version "
         "removes what moved both fuels, when only one fuel's tax changed. "
-        "Horizons of 1–7 days are the most reliable: later, other news piles up.")
+        "Horizons of 1–7 days are the most reliable: later, other news piles up. "
+        "Shaded bands: 95% bootstrap intervals (stations resampled). They only "
+        "measure differences between stations, not shocks common to all of them, "
+        "so the true uncertainty is larger.")
     summ = pt[(pt["k"] == 7) & (pt["carburante"] == fuel)][
         ["data_evento", "delta_tassa", "passthrough_grezzo", "passthrough_corretto",
          "passthrough_did", "delta_brent_eur_l", "giorni_al_prossimo"]]
     st.subheader("All changes, 7 days after")
     st.dataframe(summ.round(3), hide_index=True)
+    st.subheader("Pre-trend check: did prices move before the change?")
+    st.dataframe(pre[pre["carburante"] == fuel][
+        ["data_evento", "delta_tassa", "pre_grezzo", "pre_grezzo_cent", "pre_grezzo_allarme",
+         "pre_did", "pre_did_cent", "pre_did_allarme"]].round(3), hide_index=True)
+    st.caption("pre_* = price on days −7..−2 minus price on day −1, as a share of the tax "
+               "change and in cents. Flag (allarme) = more than 10% of the tax change.")
     br = load_csv("accise/passthrough_marchi.csv", ("data_evento",))
     b = br[(br["data_evento"] == day) & (br["carburante"] == fuel) & (br["k"] == 7)]
     if len(b):
@@ -199,7 +250,7 @@ with tabs[2]:
                                y="gruppo", orientation="h",
                                labels={"passthrough_grezzo": "raw pass-through",
                                        "gruppo": ""}),
-                        use_container_width=True)
+                        width="stretch")
 
 # ---------------------------------------------------------------- Price sign
 with tabs[3]:
@@ -212,7 +263,7 @@ with tabs[3]:
     fig = px.line(d, x="data", y=metric, labels={"data": "", metric: ""}, height=420)
     fig.add_vline(x=pd.Timestamp("2023-08-01").timestamp() * 1000, line_dash="dot",
                   annotation_text="average-price sign mandatory")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.markdown(
         "Price dispersion inside each province (self service, off motorway), averaged "
         "over provinces. From 1 August 2023 stations must display the regional average "
@@ -235,13 +286,13 @@ with tabs[4]:
     w = w[w["carburante"] == fuel]
     st.plotly_chart(px.line(w, x="data", y=["media_recenti", "wob_con_tasse"],
                             labels={"value": "euro/litre", "data": ""}),
-                    use_container_width=True)
+                    width="stretch")
     st.subheader("Check 3: our net price vs weekly industrial price")
     n = load_csv("qa/sprint3_netto_settimanale.csv", ("data",))
     n = n[n["carburante"] == fuel]
     st.plotly_chart(px.line(n, x="data", y=["netto_nostro", "wob_senza_tasse"],
                             labels={"value": "euro/litre", "data": ""}),
-                    use_container_width=True)
+                    width="stretch")
 
 # ---------------------------------------------------------------- Method
 with tabs[5]:

@@ -24,7 +24,21 @@ have moved without the tax change. Then
                              / tax change
 1.0 = full pass-through; 0.5 = half of the tax change reached the pump.
 
-Outputs (outputs/accise/): eventi.csv, passthrough.csv, passthrough_marchi.csv
+Uncertainty: 95% bootstrap intervals for the national estimates, resampling whole
+stations 500 times. They measure only how much stations differ from each other:
+shocks common to all stations on the same days (oil prices, news) are not
+resampled, so the intervals are too narrow and must be read as a lower bound of
+the uncertainty. The model forecast is kept fixed, so the adjusted interval does
+not include the model's own uncertainty either.
+
+Pre-trend check: before the change, prices should not move. For each event we
+report the mean pass-through measured on days -7..-2 (relative to day -1) with
+its bootstrap interval and in euro cents. An event is flagged when the interval
+excludes zero AND the pre-event movement is larger than 10% of the tax change:
+its before/after comparison is then less reliable.
+
+Outputs (outputs/accise/): eventi.csv, passthrough.csv (with intervals),
+passthrough_marchi.csv (point estimates), pretrend.csv
 Usage: python src/analysis/accise_passthrough.py
 """
 
@@ -40,6 +54,10 @@ from analysis.common import ROOT, VAT, connect, out_dir  # noqa: E402
 from analysis.rockets_feathers import K, L, build_design, group_series  # noqa: E402
 
 PRE, POST = 7, 14
+N_BOOT = 500                    # bootstrap draws (stations resampled)
+PRE_WINDOW = range(-PRE, -1)    # days -7..-2 for the pre-trend check
+RNG = np.random.default_rng(7)
+PRE_THRESHOLD = 0.10            # pre-trend flagged above 10% of the tax change
 
 
 def find_events() -> pd.DataFrame:
@@ -83,6 +101,87 @@ def price_changes(con, day: pd.Timestamp, by: str) -> pd.DataFrame:
         FROM base b JOIN win w USING (id_impianto, carburante)
         GROUP BY ALL
     """).df()
+
+
+def station_changes(con, day: pd.Timestamp) -> pd.DataFrame:
+    """Price change from day-1 to day+k for every station (national level)."""
+    d0 = (day - pd.Timedelta(days=1)).date()
+    lo = (day - pd.Timedelta(days=PRE)).date()
+    hi = (day + pd.Timedelta(days=POST)).date()
+    return con.execute(f"""
+        WITH base AS (
+            SELECT id_impianto, carburante, prezzo AS p0
+            FROM pn WHERE is_self = 1 AND data = DATE '{d0}'
+        )
+        SELECT b.id_impianto, b.carburante,
+               date_diff('day', DATE '{day.date()}', CAST(w.data AS DATE)) AS k,
+               w.prezzo - b.p0 AS dp
+        FROM base b
+        JOIN pn w ON w.id_impianto = b.id_impianto AND w.carburante = b.carburante
+        WHERE w.is_self = 1 AND w.data BETWEEN DATE '{lo}' AND DATE '{hi}'
+    """).df()
+
+
+def bootstrap_national(st: pd.DataFrame, taxes: dict, fc: pd.DataFrame,
+                       day: pd.Timestamp) -> tuple[pd.DataFrame, list]:
+    """95% intervals for the national pass-through, resampling whole stations.
+
+    Each draw picks stations with replacement (the same draw for both fuels, so
+    the DiD keeps its pairing) and recomputes the three measures for every k.
+    Returns the intervals and a pre-trend summary (mean of days -7..-2).
+    """
+    ks = np.arange(-PRE, POST + 1)
+    ids = np.sort(st["id_impianto"].unique())
+    n = len(ids)
+    row = pd.Series(np.arange(n), index=ids)
+    X = {}
+    for fuel, g in st.groupby("carburante"):
+        m = np.full((n, len(ks)), np.nan)
+        m[row[g["id_impianto"]].to_numpy(), (g["k"] + PRE).to_numpy()] = g["dp"].to_numpy()
+        X[fuel] = m
+    # W[b, i] = how many times station i is drawn in draw b
+    W = np.stack([np.bincount(RNG.integers(0, n, n), minlength=n) for _ in range(N_BOOT)])
+    means, point = {}, {}
+    for fuel, m in X.items():
+        ok = ~np.isnan(m)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            means[fuel] = (W @ np.where(ok, m, 0.0)) / (W @ ok)
+            point[fuel] = np.nanmean(m, axis=0)
+    rows, pre = [], []
+    for fuel in X:
+        other = "gasolio" if fuel == "benzina" else "benzina"
+        t, t_o = taxes.get(fuel, 0.0), taxes.get(other, 0.0)
+        if t == 0:
+            continue
+        f = fc[(fc["data_evento"] == day) & (fc["carburante"] == fuel)].set_index("k")
+        fc_vec = f["delta_netto_previsto"].reindex(ks).to_numpy()
+        draws = {"grezzo": means[fuel] / t,
+                 "corretto": (means[fuel] - VAT * fc_vec) / t}
+        pts = {"grezzo": point[fuel] / t}
+        if t != t_o and other in means:
+            draws["did"] = (means[fuel] - means[other]) / (t - t_o)
+            pts["did"] = (point[fuel] - point[other]) / (t - t_o)
+        r = pd.DataFrame({"k": ks, "data_evento": day, "carburante": fuel})
+        for name, d in draws.items():
+            r[f"passthrough_{name}_lo"] = np.nanpercentile(d, 2.5, axis=0)
+            r[f"passthrough_{name}_hi"] = np.nanpercentile(d, 97.5, axis=0)
+        rows.append(r)
+        # Pre-trend: before the change prices should not move (relative to day -1)
+        cols = [k + PRE for k in PRE_WINDOW]
+        info = {"data_evento": day, "carburante": fuel, "delta_tassa": t}
+        for name in pts:
+            d = np.nanmean(draws[name][:, cols], axis=1)
+            lo, hi = np.nanpercentile(d, [2.5, 97.5])
+            pre_val = float(np.nanmean(pts[name][cols]))
+            info[f"pre_{name}"] = pre_val
+            info[f"pre_{name}_lo"], info[f"pre_{name}_hi"] = lo, hi
+            info[f"pre_{name}_cent"] = pre_val * t * 100
+            # With ~20,000 stations the interval is always narrow, so a flag needs
+            # both: interval excluding zero AND a size above PRE_THRESHOLD
+            info[f"pre_{name}_allarme"] = bool((lo > 0 or hi < 0)
+                                               and abs(pre_val) > PRE_THRESHOLD)
+        pre.append(info)
+    return pd.concat(rows, ignore_index=True), pre
 
 
 def national_models(con) -> dict:
@@ -174,6 +273,19 @@ def main() -> None:
                                 "k": f.index, "delta_netto_previsto": f.values}))
     fc = pd.concat(fc, ignore_index=True)
 
+    # Bootstrap intervals and pre-trend check (national level)
+    cis, pres = [], []
+    for day, evs in ev.groupby("data"):
+        taxes = dict(zip(evs["carburante"], evs["delta_tassa"]))
+        ci, pre = bootstrap_national(station_changes(con, day), taxes, fc, day)
+        cis.append(ci)
+        pres += pre
+    cis = pd.concat(cis, ignore_index=True)
+    pre = pd.DataFrame(pres)
+    pre.to_csv(out / "pretrend.csv", index=False)
+    print("Pre-trend check (mean pass-through on days -7..-2; should be close to 0):")
+    print(pre.round(3).to_string(index=False))
+
     for by, name in [("'Italia'", "passthrough.csv"), ("marchio", "passthrough_marchi.csv")]:
         frames = []
         for day in ev["data"].drop_duplicates():
@@ -183,6 +295,8 @@ def main() -> None:
                                        how="left")
         pt["passthrough_corretto"] = ((pt["delta_prezzo"] - VAT * pt["delta_netto_previsto"])
                                       / pt["delta_tassa"])
+        if by == "'Italia'":
+            pt = pt.merge(cis, on=["data_evento", "carburante", "k"], how="left")
         pt = pt.merge(
             ev[["data", "carburante", "giorni_al_prossimo"]].rename(
                 columns={"data": "data_evento"}),

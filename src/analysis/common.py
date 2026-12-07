@@ -4,14 +4,18 @@ connect() opens an in-memory DuckDB database with these views over the Parquet
 files (nothing is loaded in memory until a query runs):
 
   prezzi   cleaned prices, one row per station x fuel x self/served x day
-  impianti one row per station (brand, province, region, motorway flag)
-  costi    one row per day (Brent euro/litre, excise per fuel)
+  impianti one row per station (last brand, province, region, motorway flag)
+  marchi   one row per station and brand period (brand of the day)
+  costi    one row per day (Brent and product spot prices in euro/litre, excise)
   pn       prices joined with station data and costs, with:
              accisa      excise of the day, euro/litre
              netto       price / 1.22 - accisa (CLAUDE.md formula)
              giorni_comu days between the file date and the last communication
              recente     1 if the price was communicated in the last 8 days
                          (same rule MIMIT uses for its averages)
+             bandiera    brand of the station ON THAT DAY (period of marchi containing it)
+             prodotto_eur_l  EIA New York Harbor spot price of the same fuel
+                         (gasoline or ULSD), euro/litre - robustness cost
 """
 
 from pathlib import Path
@@ -37,11 +41,14 @@ def connect() -> duckdb.DuckDBPyConnection:
         SELECT * FROM read_parquet('{CLEAN / "impianti.parquet"}');
         CREATE VIEW costi AS
         SELECT * FROM read_parquet('{CLEAN / "costi_giornalieri.parquet"}');
+        CREATE VIEW marchi AS
+        SELECT * FROM read_parquet('{CLEAN / "marchi_periodi.parquet"}');
     """)
+    # Main brands = most station-days over the whole period
     top = con.execute(f"""
-        SELECT bandiera FROM impianti
+        SELECT bandiera FROM marchi
         WHERE bandiera NOT IN ('Pompe Bianche')
-        GROUP BY 1 ORDER BY count(*) DESC LIMIT {N_TOP_BRANDS}
+        GROUP BY 1 ORDER BY sum(giorni) DESC LIMIT {N_TOP_BRANDS}
     """).fetchall()
     top_list = ", ".join("'" + b[0].replace("'", "''") + "'" for b in top)
     con.execute(f"""
@@ -55,13 +62,19 @@ def connect() -> duckdb.DuckDBPyConnection:
                p.prezzo / {VAT} - (CASE p.carburante WHEN 'benzina' THEN c.accisa_benzina
                                    ELSE c.accisa_gasolio END) AS netto,
                c.brent_eur_l,
-               i.bandiera,
-               CASE WHEN i.bandiera IN ({top_list}) OR i.bandiera = 'Pompe Bianche'
-                    THEN i.bandiera ELSE 'Altri marchi' END AS marchio,
+               CASE p.carburante WHEN 'benzina' THEN c.benzina_nyh_eur_l
+                                 ELSE c.gasolio_nyh_eur_l END AS prodotto_eur_l,
+               coalesce(m.bandiera, i.bandiera) AS bandiera,
+               CASE WHEN coalesce(m.bandiera, i.bandiera) IN ({top_list})
+                         OR coalesce(m.bandiera, i.bandiera) = 'Pompe Bianche'
+                    THEN coalesce(m.bandiera, i.bandiera) ELSE 'Altri marchi' END AS marchio,
                i.sigla, i.provincia, i.regione, i.area_mimit, i.autostrada
         FROM prezzi p
         JOIN costi c ON c.data = p.data
         LEFT JOIN impianti i ON i.id_impianto = p.id_impianto
+        -- brand of the day: the brand period that contains the date
+        LEFT JOIN marchi m ON m.id_impianto = p.id_impianto
+             AND CAST(p.data AS DATE) BETWEEN m.valido_dal AND m.valido_al
     """)
     return con
 

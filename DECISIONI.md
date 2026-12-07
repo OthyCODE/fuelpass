@@ -155,3 +155,29 @@ Ogni voce: data, scelta, alternativa scartata, motivo.
 - **Scelta:** oltre al passaggio grezzo e alla differenza-nelle-differenze, una versione corretta per i costi. Il modello nazionale prevede il prezzo netto dei giorni dopo il cambio usando la storia vera fino al giorno prima e il Brent effettivo; il passaggio corretto è (Δprezzo − 1,22 × Δnetto previsto) / Δtassa.
 - **Scartata:** solo il passaggio grezzo.
 - **Motivo:** a marzo 2026 il Brent è salito di circa il 70% nelle stesse settimane del taglio. Il dato grezzo (circa 50%) confonde il taglio con il rincaro del petrolio. La versione corretta dipende dal modello e va letta come stima, insieme alle altre due.
+
+## Revisione (punti 4, 5, 7 e costo dei prodotti raffinati)
+
+### 2026-12-07 – Marchio del giorno invece del marchio finale
+- **Scelta:** ogni prezzo riceve il marchio che il distributore aveva quel giorno. La tabella `data/clean/marchi_periodi.parquet` ha una riga per distributore e periodo con la stessa insegna; le colonne `valido_dal`/`valido_al` coprono tutto il tempo senza buchi (il primo periodo copre anche i giorni precedenti, ogni periodo dura fino al giorno prima del successivo). Gli 8 marchi principali si scelgono per giorni-distributore.
+- **Scartata:** (a) marchio dell'ultima anagrafica (versione precedente); (b) ASOF join di DuckDB.
+- **Motivo:** (a) 2.224 distributori (7%) hanno cambiato insegna nel periodo, per esempio 120 da Repsol a Tamoil, 75 da Total Erg ad Api-Ip, 67 da Esso a Shell: con il marchio finale i loro prezzi passati finivano sotto il marchio nuovo. (b) l'ASOF join ordinava 118 milioni di righe e ha esaurito lo spazio su disco con i file temporanei; il join per codice impianto con condizione sulla data dà lo stesso risultato senza ordinare.
+- **Effetto:** San Marco Petroli esce dagli 8 marchi principali, entra Giap.
+
+### 2026-12-07 – Accise: intervalli di confidenza bootstrap
+- **Scelta:** intervalli al 95% per le stime nazionali con 500 estrazioni che ricampionano distributori interi (stessa estrazione per i due carburanti, così la differenza-nelle-differenze resta appaiata).
+- **Scartata:** errori standard analitici riga per riga.
+- **Motivo:** i prezzi dello stesso distributore nei vari giorni sono legati; ricampionare il distributore intero ne tiene conto.
+- **Limite dichiarato:** il bootstrap misura solo quanto i distributori differiscono tra loro, non gli shock comuni a tutti negli stessi giorni (petrolio, notizie). Gli intervalli sono quindi troppo stretti (circa ±0,5 punti percentuali) e vanno letti come limite inferiore dell'incertezza. La previsione del modello resta fissa: l'intervallo del passaggio corretto non include l'incertezza del modello.
+
+### 2026-12-07 – Accise: controllo dei giorni prima del cambio
+- **Scelta:** per ogni evento, media del prezzo nei giorni da −7 a −2 meno il prezzo del giorno −1, in quota della variazione dell'accisa e in centesimi. Allarme se l'intervallo esclude zero E il movimento supera il 10% della variazione dell'accisa.
+- **Scartata:** allarme solo con l'intervallo che esclude zero.
+- **Motivo:** con 20.000 distributori quasi ogni movimento, anche di pochi decimi di centesimo, risulta "significativo"; serve una soglia di grandezza.
+
+### 2026-12-07 – Robustezza: costo = prezzo spot del prodotto raffinato
+- **Scelta:** il modello nazionale (self) viene rifatto usando come costo il prezzo spot giornaliero EIA del prodotto raffinato, da FRED: benzina convenzionale New York Harbor (DGASNYH) e gasolio ULSD New York Harbor (DDFUELNYH), in $/gallone, convertiti in €/litro (÷ EURUSD ÷ 3,78541). Periodi: intero, 2022, 2023-2025, 2026.
+- **Scartata:** (a) Gulf Coast o Los Angeles; (b) prezzi Platts del Mediterraneo.
+- **Motivo:** (a) New York Harbor è il mercato americano più legato all'Europa (l'Europa vi esporta benzina); (b) Platts non è gratuito. Il prezzo del prodotto include il margine di raffinazione, che il Brent non vede: se l'asimmetria del 2022 nasceva da quel margine, con questo costo dovrebbe ridursi.
+- **Limite:** New York non è il mercato che rifornisce l'Italia; anche questa è un'approssimazione.
+- **Esito (2026-12-07):** con il prezzo del prodotto raffinato l'asimmetria del 2022 a 7 giorni si riduce di circa il 60% ma resta positiva: gasolio da +1,05 a +0,40 (intervallo +0,14 / +0,88), benzina da +0,71 a +0,30 (+0,03 / +0,65). Sull'intero periodo l'asimmetria del gasolio non è più distinguibile da zero; per la benzina resta piccola (+0,31). Nel 2023-2025 resta vicina a zero con entrambi i costi. Lettura: gran parte dell'asimmetria misurata con il Brent viene dai margini di raffinazione, ma non tutta.

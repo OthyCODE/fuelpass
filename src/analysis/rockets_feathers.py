@@ -19,14 +19,20 @@ Asymmetry at day k = response to the increase - response to the decrease
 from a normal distribution with Newey-West (HAC) covariance.
 
 Sample: self-service prices communicated in the last 8 days (MIMIT rule).
-Served prices are estimated only at national level. Robustness: national and
-brand models re-estimated on 2023-2025 only (no 2022 crisis, no 2026 cuts).
+Served prices are estimated only at national level. Robustness:
+  - national and brand models re-estimated on 2023-2025 only (no 2022 crisis,
+    no 2026 cuts);
+  - national model with a different cost: the EIA New York Harbor spot price of
+    the same refined product (gasoline, ultra-low-sulfur diesel) instead of Brent,
+    on the whole period, 2022, 2023-2025 and 2026 (robustezza_costo.csv).
 
 Outputs (outputs/rockets_feathers/):
   serie_nazionali.parquet  daily national series used by the app
   crf.csv                  responses day by day for every group
   sintesi.csv              one row per group: key numbers
   province_centroidi.csv   mean coordinates of the stations of each province
+  robustezza_costo.csv     national results by cost measure and period
+  crf_robustezza_costo.csv responses day by day for the same models
 
 Usage: python src/analysis/rockets_feathers.py
 """
@@ -50,11 +56,23 @@ MIN_STATIONS = 5  # a group-day needs at least this many prices
 RNG = np.random.default_rng(42)
 
 
-def group_series(con, group_sql: str, where: str = "is_self = 1") -> pd.DataFrame:
+# Cost measures: Brent (main) and the EIA New York Harbor spot price of the same
+# refined product (robustness: includes the refining margin)
+COSTS = {"brent": "brent_eur_l", "prodotto": "prodotto_eur_l"}
+PERIODS = {
+    "2022-2026": ("2022-01-01", "2026-09-30"),
+    "2022": ("2022-01-01", "2022-12-31"),
+    "2023-2025": ("2023-01-01", "2025-12-31"),
+    "2026": ("2026-01-01", "2026-09-30"),
+}
+
+
+def group_series(con, group_sql: str, where: str = "is_self = 1",
+                 cost_col: str = "brent_eur_l") -> pd.DataFrame:
     """Daily average net price by group and fuel, plus cost."""
     return con.execute(f"""
         SELECT {group_sql} AS gruppo, carburante, data,
-               avg(netto) AS p, avg(prezzo) AS prezzo, any_value(brent_eur_l) AS c,
+               avg(netto) AS p, avg(prezzo) AS prezzo, any_value({cost_col}) AS c,
                count(*) AS n
         FROM pn
         WHERE recente = 1 AND {where}
@@ -177,6 +195,25 @@ def run_groups(series: pd.DataFrame, tipo: str, modo: str) -> tuple[list, list]:
     return crfs, infos
 
 
+def cost_robustness(con, out) -> None:
+    """National self-service models with Brent vs refined-product cost, by period."""
+    crfs, infos = [], []
+    for cost_name, cost_col in COSTS.items():
+        series = group_series(con, "'Italia'", "is_self = 1", cost_col)
+        for period, (lo, hi) in PERIODS.items():
+            sub = series[series["data"].between(lo, hi)]
+            print(f"Cost {cost_name}, period {period}")
+            c, i = run_groups(sub, "nazionale", "self")
+            for x in c:
+                x["costo"], x["periodo"] = cost_name, period
+            for x in i:
+                x["costo"], x["periodo"] = cost_name, period
+            crfs += c
+            infos += i
+    pd.concat(crfs).to_csv(out / "crf_robustezza_costo.csv", index=False)
+    pd.DataFrame(infos).to_csv(out / "robustezza_costo.csv", index=False)
+
+
 def main() -> None:
     con = connect()
     out = out_dir("rockets_feathers")
@@ -216,6 +253,7 @@ def main() -> None:
         infos += i
     pd.concat(crfs).to_csv(out / "crf.csv", index=False)
     pd.DataFrame(infos).to_csv(out / "sintesi.csv", index=False)
+    cost_robustness(con, out)
     print(f"Saved results in {out}")
 
 
