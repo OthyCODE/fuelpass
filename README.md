@@ -75,6 +75,8 @@ src/clean.py           reads the CSVs inside the .tar.gz, one quarter at a time
 src/enrich.py          provinces, daily costs and excise, station attributes
 src/analysis/          checks and the three analyses (DuckDB on Parquet)
 app/app.py             Streamlit dashboard
+app/theme.py           colours, chart template and page style of the dashboard
+.streamlit/config.toml dashboard theme
 data/reference/        hand-built tables (on GitHub)
 data/raw, data/clean   large files (not on GitHub)
 outputs/               results and quality checks

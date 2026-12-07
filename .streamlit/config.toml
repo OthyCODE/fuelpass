@@ -1,0 +1,22 @@
+# Visual theme of the app (read by Streamlit locally and on Streamlit Community Cloud)
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f7f8fa"
+textColor = "#191919"
+linkColor = "#1b64be"
+font = "sans-serif"
+baseRadius = "medium"
+borderColor = "#e6e7ea"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#f7f8fa"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
