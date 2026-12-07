@@ -19,3 +19,6 @@ data/clean/*
 .DS_Store
 .vscode/
 .idea/
+
+# DuckDB spill files
+.tmp/

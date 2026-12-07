@@ -37,8 +37,13 @@ its bootstrap interval and in euro cents. An event is flagged when the interval
 excludes zero AND the pre-event movement is larger than 10% of the tax change:
 its before/after comparison is then less reliable.
 
+Summary (sintesi.csv): one row per event, fuel and method, at 1 and 7 days.
+A row passes the check when the pre-trend of its method is not flagged (raw and
+cost-adjusted: pre-trend of prices; DiD: pre-trend of the difference between the
+fuels). Only passing rows are main results; the others are "read with caution".
+
 Outputs (outputs/accise/): eventi.csv, passthrough.csv (with intervals),
-passthrough_marchi.csv (point estimates), pretrend.csv
+passthrough_marchi.csv (point estimates), pretrend.csv, sintesi.csv
 Usage: python src/analysis/accise_passthrough.py
 """
 
@@ -258,6 +263,47 @@ def passthrough(ev: pd.DataFrame, ch: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True)
 
 
+METHODS = {"grezzo": "raw", "corretto": "cost-adjusted", "did": "difference-in-differences"}
+# Which pre-trend applies to each method: raw and cost-adjusted look at the prices
+# themselves (the model forecast starts on day 0 and does not fix a movement that
+# was already under way); DiD needs the two fuels to move in parallel before
+PRETREND_OF = {"grezzo": "grezzo", "corretto": "grezzo", "did": "did"}
+
+
+def build_summary(pt: pd.DataFrame, pre: pd.DataFrame) -> pd.DataFrame:
+    """One row per event, fuel and method, with the pre-trend verdict.
+
+    supera_controllo = the pre-trend of that method is not flagged. Only these
+    rows are main results; the others are to be read with caution.
+    """
+    rows = []
+    for (day, fuel), e in pt.groupby(["data_evento", "carburante"]):
+        e = e.set_index("k")
+        pr = pre[(pre["data_evento"] == day) & (pre["carburante"] == fuel)].iloc[0]
+        kmax = int(e.index[e["passthrough_grezzo"].notna()].max())
+        for m, label in METHODS.items():
+            col = f"passthrough_{m}"
+            if col not in e or e[col].isna().all():
+                continue
+            pm = PRETREND_OF[m]
+            flag = pr.get(f"pre_{pm}_allarme")
+            r = {"data_evento": day, "carburante": fuel, "delta_tassa": e["delta_tassa"].iloc[0],
+                 "metodo": label, "orizzonte_max": kmax,
+                 "giorni_al_prossimo": e["giorni_al_prossimo"].iloc[0],
+                 "pre_cent": pr.get(f"pre_{pm}_cent"),
+                 "pre_quota": pr.get(f"pre_{pm}")}
+            for k in [1, 7]:
+                r[f"k{k}"] = e[col].get(k)
+                r[f"k{k}_lo"] = e[f"{col}_lo"].get(k) if f"{col}_lo" in e else None
+                r[f"k{k}_hi"] = e[f"{col}_hi"].get(k) if f"{col}_hi" in e else None
+            r["supera_controllo"] = not bool(flag)
+            rows.append(r)
+    out = pd.DataFrame(rows)
+    out["solo_un_carburante"] = out.groupby("data_evento")["carburante"].transform("nunique") == 1
+    return out.sort_values(["supera_controllo", "data_evento", "carburante", "metodo"],
+                           ascending=[False, True, True, True]).reset_index(drop=True)
+
+
 def main() -> None:
     con = connect()
     out = out_dir("accise")
@@ -308,6 +354,20 @@ def main() -> None:
                 index=["data_evento", "carburante", "delta_tassa"], columns="k",
                 values=["passthrough_grezzo", "passthrough_corretto", "passthrough_did"])
             print(show.round(2).to_string())
+        if by == "'Italia'":
+            national = pt
+    summ = build_summary(national, pre)
+    summ.to_csv(out / "sintesi.csv", index=False)
+    cols = ["data_evento", "carburante", "delta_tassa", "metodo", "k1", "k7",
+            "pre_cent", "orizzonte_max"]
+    print("\nMAIN RESULTS (pre-trend check passed):")
+    print(summ[summ["supera_controllo"]][cols].round(3).to_string(index=False))
+    print("\nREAD WITH CAUTION (pre-trend flagged):")
+    print(summ[~summ["supera_controllo"]][cols].round(3).to_string(index=False))
+    diesel_only = summ[summ["solo_un_carburante"] & (summ["carburante"] == "gasolio")]
+    print("\nDiesel-only events passing the check:",
+          diesel_only[diesel_only["supera_controllo"]][["data_evento", "metodo"]]
+          .astype(str).values.tolist() or "NONE")
     print(f"Saved results in {out}")
 
 

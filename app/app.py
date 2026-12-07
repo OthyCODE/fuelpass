@@ -182,11 +182,19 @@ with tabs[2]:
     ev = load_csv("accise/eventi.csv", ("data",))
     pt = load_csv("accise/passthrough.csv", ("data_evento",))
     ev_f = ev[ev["carburante"] == fuel]
-    labels = {d: f"{d.date()}  ({cents(t)} tax incl. VAT)"
+    # options are plain date strings: widgets handle them more reliably than Timestamps
+    labels = {str(d.date()): f"{d.date()}  ({cents(t)} tax incl. VAT)"
               for d, t in zip(ev_f["data"], ev_f["delta_tassa"])}
-    day = st.selectbox("Excise change", list(labels), format_func=labels.get,
-                       index=len(labels) - 1)
+    day = pd.Timestamp(st.selectbox("Excise change", list(labels), format_func=labels.get,
+                                    index=len(labels) - 1))
     e = pt[(pt["data_evento"] == day) & (pt["carburante"] == fuel)]
+    syn = load_csv("accise/sintesi.csv", ("data_evento",))
+    passed = dict(zip(syn.loc[(syn["data_evento"] == day) & (syn["carburante"] == fuel),
+                              "metodo"],
+                      syn.loc[(syn["data_evento"] == day) & (syn["carburante"] == fuel),
+                              "supera_controllo"]))
+    method_name = {"grezzo": "raw", "corretto": "cost-adjusted",
+                   "did": "difference-in-differences"}
     fig = go.Figure()
     series = [("grezzo", "raw"),
               ("corretto", "cost-adjusted (model forecast with actual Brent)"),
@@ -200,7 +208,10 @@ with tabs[2]:
                             showlegend=False, hoverinfo="skip")
             fig.add_scatter(x=e["k"], y=e[f"{col}_lo"], line=dict(width=0),
                             fill="tonexty", showlegend=False, hoverinfo="skip")
-        fig.add_scatter(x=e["k"], y=e[col], name=label)
+        ok = passed.get(method_name[key], True)
+        fig.add_scatter(x=e["k"], y=e[col],
+                        name=label + ("" if ok else " – read with caution"),
+                        line=dict(dash="solid" if ok else "dot"))
     fig.add_hline(y=1, line_dash="dot", annotation_text="full pass-through")
     fig.add_vline(x=0, line_dash="dot")
     fig.update_layout(xaxis_title="days from the change", yaxis_title="share passed on",
@@ -210,13 +221,15 @@ with tabs[2]:
     pr = pre[(pre["data_evento"] == day) & (pre["carburante"] == fuel)]
     if len(pr):
         pr = pr.iloc[0]
-        flag = bool(pr["pre_grezzo_allarme"]) if pd.notna(pr["pre_grezzo_allarme"]) else False
         txt = (f"Before the change (days −7 to −2) the price was on average "
                f"{pr['pre_grezzo_cent']:+.1f} cents away from day −1 "
                f"({pr['pre_grezzo']:+.0%} of the tax change).")
-        (st.warning if flag else st.caption)(
-            txt + (" Prices were already moving: read this event with caution."
-                   if flag else ""))
+        failed = [m for m, ok in passed.items() if not ok]
+        if failed:
+            st.warning(txt + " Pre-trend check failed for: " + ", ".join(failed)
+                       + ". Those lines (dotted) are to be read with caution.")
+        else:
+            st.success(txt + " Pre-trend check passed for every method shown.")
     nxt = ev_f.loc[ev_f["data"] == day, "giorni_al_prossimo"].iloc[0]
     if pd.notna(nxt) and nxt <= 14:
         st.warning(f"The next excise change for this fuel came {int(nxt)} days later: "
@@ -231,13 +244,24 @@ with tabs[2]:
         "Shaded bands: 95% bootstrap intervals (stations resampled). They only "
         "measure differences between stations, not shocks common to all of them, "
         "so the true uncertainty is larger.")
-    summ = pt[(pt["k"] == 7) & (pt["carburante"] == fuel)][
-        ["data_evento", "delta_tassa", "passthrough_grezzo", "passthrough_corretto",
-         "passthrough_did", "delta_brent_eur_l", "giorni_al_prossimo"]]
-    st.subheader("All changes, 7 days after")
-    st.dataframe(summ.round(3), hide_index=True)
-    st.subheader("Pre-trend check: did prices move before the change?")
-    st.dataframe(pre[pre["carburante"] == fuel][
+    cols = ["data_evento", "delta_tassa", "metodo", "k1", "k7", "k7_lo", "k7_hi",
+            "pre_cent", "orizzonte_max", "giorni_al_prossimo"]
+    sf = syn[syn["carburante"] == fuel].assign(data_evento=lambda d: d["data_evento"].dt.date)
+    st.subheader("Main results: changes that pass the pre-trend check")
+    st.dataframe(sf[sf["supera_controllo"]][cols].round(3), hide_index=True)
+    if fuel == "gasolio":
+        st.info("Diesel-only changes: none passes the check with all three methods "
+                "over 7 days. 23 May 2026 passes with raw and cost-adjusted, 7 June and "
+                "28 July 2026 only with difference-in-differences, 26 September 2026 "
+                "with all three but only 4 days of data.")
+    st.subheader("Read with caution: pre-trend check failed")
+    st.dataframe(sf[~sf["supera_controllo"]][cols].round(3), hide_index=True)
+    st.caption("k1 / k7 = share passed on after 1 / 7 days; k7_lo, k7_hi = 95% bootstrap "
+               "interval; pre_cent = price movement before the change, in cents. "
+               "orizzonte_max = last day with data.")
+    st.subheader("Pre-trend check, detail")
+    st.dataframe(pre[pre["carburante"] == fuel].assign(
+        data_evento=lambda d: d["data_evento"].dt.date)[
         ["data_evento", "delta_tassa", "pre_grezzo", "pre_grezzo_cent", "pre_grezzo_allarme",
          "pre_did", "pre_did_cent", "pre_did_allarme"]].round(3), hide_index=True)
     st.caption("pre_* = price on days −7..−2 minus price on day −1, as a share of the tax "

@@ -181,3 +181,14 @@ Ogni voce: data, scelta, alternativa scartata, motivo.
 - **Motivo:** (a) New York Harbor è il mercato americano più legato all'Europa (l'Europa vi esporta benzina); (b) Platts non è gratuito. Il prezzo del prodotto include il margine di raffinazione, che il Brent non vede: se l'asimmetria del 2022 nasceva da quel margine, con questo costo dovrebbe ridursi.
 - **Limite:** New York non è il mercato che rifornisce l'Italia; anche questa è un'approssimazione.
 - **Esito (2026-12-07):** con il prezzo del prodotto raffinato l'asimmetria del 2022 a 7 giorni si riduce di circa il 60% ma resta positiva: gasolio da +1,05 a +0,40 (intervallo +0,14 / +0,88), benzina da +0,71 a +0,30 (+0,03 / +0,65). Sull'intero periodo l'asimmetria del gasolio non è più distinguibile da zero; per la benzina resta piccola (+0,31). Nel 2023-2025 resta vicina a zero con entrambi i costi. Lettura: gran parte dell'asimmetria misurata con il Brent viene dai margini di raffinazione, ma non tutta.
+
+### 2026-12-07 – Accise: risultati principali solo dagli eventi che superano il controllo pre-cambio
+- **Scelta:** il controllo si applica per evento, carburante e metodo. Per il passaggio grezzo e per quello corretto conta il movimento dei prezzi nei giorni da −7 a −2; per la differenza-nelle-differenze conta il movimento della differenza tra i due carburanti. Sono risultati principali solo le righe che superano il controllo; le altre sono "da leggere con cautela". Tabella completa in `outputs/accise/sintesi.csv` (colonna `supera_controllo`).
+- **Scartata:** (a) tenere tutti gli eventi come risultati principali e segnalare i problemi in nota; (b) escludere un evento intero appena un metodo fallisce.
+- **Motivo:** (a) se i prezzi si muovevano già prima, il confronto prima/dopo mescola quel movimento con l'effetto dell'accisa. Il metodo corretto non risolve il problema, perché la sua previsione parte dal giorno 0. (b) Su alcuni eventi i metodi sbagliano per ragioni diverse: per esempio il 7 giugno 2026 i prezzi del gasolio si muovevano, ma la differenza con la benzina era stabile.
+- **Effetto:** il "98% dopo 7 giorni" del taglio di marzo 2022 e l'89–98% del taglio di marzo 2026 passano tra i risultati da leggere con cautela. Nessuna variazione sul solo gasolio supera il controllo con tutti e tre i metodi su 7 giorni.
+
+### 2026-12-07 – App pronta per Streamlit Community Cloud
+- **Scelta:** l'app legge solo `outputs/` e `docs/metodo.md`, con percorsi costruiti dalla posizione di `app/app.py`; nessun file di `data/`. Si usa il `requirements.txt` del progetto.
+- **Scartata:** un `requirements.txt` separato per la sola app (solo streamlit, pandas, plotly, pyarrow).
+- **Motivo:** un solo elenco di dipendenze è più semplice da mantenere. L'installazione è più lenta ma funziona. Verificato su una copia pulita dei soli file del repository: l'app parte e apre tutte le schede e tutti gli eventi senza errori.

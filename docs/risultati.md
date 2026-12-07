@@ -44,46 +44,50 @@ What the data show: **with the refined-product cost the 2022 asymmetry shrinks b
 
 ## 2. Excise changes: how much reached the pump?
 
-Share of the tax change (VAT included) visible in pump prices, same stations, 7 days after the change. "Adjusted" removes the change that the model predicts from oil prices. "DiD" uses the other fuel as control, when only one fuel's tax changed.
+Share of the tax change (VAT included) visible in pump prices, same stations, 1 and 7 days after the change. Three methods: **raw** (price change / tax change); **adjusted** (removes the change that the model predicts from oil prices); **DiD** (the other fuel as control, when only one fuel's tax changed or the two moved in opposite directions).
 
-| Date | Fuel | Tax change (cents/l) | Raw | Adjusted | DiD |
+**Pre-trend check.** For each event and method we compare prices on days −7..−2 with day −1. For raw and adjusted we compare the prices; for DiD, the difference between the two fuels. A result is flagged when that movement is larger than 10% of the tax change. If prices were already moving before the change, a before/after comparison mixes that movement with the effect of the tax. The adjusted method does not fix this: its forecast starts on day 0. Full table: `outputs/accise/sintesi.csv` (column `supera_controllo`).
+
+### Main results: pass the pre-trend check
+
+| Date | Fuel | Tax change (cents/l) | Method | 1 day | 7 days |
 |---|---|---|---|---|---|
-| 22 Mar 2022 | both | −30.5 | 0.92 / 0.89 | 0.98 / 0.98 | – |
-| 1 Dec 2022 | both | +12.2 | 0.61 / 0.53 | 0.77 / 0.79 | – |
-| 1 Jan 2023 | both | +18.3 | 0.99 / 0.95 | 1.00 / 1.02 | – |
-| 1 Jan 2026 | petrol −4.9, diesel +4.9 | | 0.84 / 0.64 | 0.69 / 0.89 | 0.74 |
-| 19 Mar 2026 | both | −24.4 | 0.51 / 0.26 | 0.98 / 0.89 | – |
-| 2 May 2026 | petrol | +18.3 | 0.96 | 0.94 | 1.16 |
-| 23 May 2026 | diesel | +12.2 | 0.32 | 0.74 | 0.48 |
-| 7 Jun 2026 | diesel | +6.1 | 0.28 | 0.80 | 0.77 |
-| 4 Jul 2026 | both | +6.1 | 1.20 / 1.66 | 1.57 / 2.07 | – |
-| 28 Jul 2026 | diesel | −17.1 | 0.49 | 0.73 | 0.59 |
+| 1 Jan 2023 | petrol | +18.3 | raw / adjusted | 0.66 / 0.67 | 0.99 / 1.00 |
+| 1 Jan 2023 | diesel | +18.3 | raw / adjusted | 0.65 / 0.67 | 0.95 / 1.02 |
+| 1 Jan 2026 | petrol | −4.9 | raw / adjusted / DiD | 0.36 / 0.30 / 0.34 | 0.84 / 0.69 / 0.74 |
+| 1 Jan 2026 | diesel | +4.9 | raw / adjusted / DiD | 0.32 / 0.43 / 0.34 | 0.64 / 0.89 / 0.74 |
+| 2 May 2026 | petrol | +18.3 | raw / adjusted | 0.74 / 0.72 | 0.96 / 0.94 |
+| 23 May 2026 | diesel | +12.2 | raw / adjusted | 0.52 / 0.62 | 0.32 / 0.74 |
+| 7 Jun 2026 | diesel | +6.1 | DiD | 0.45 | 0.77 |
+| 4 Jul 2026 | petrol | +6.1 | raw / adjusted | 0.61 / 0.83 | 1.20 / 1.57 |
+| 28 Jul 2026 | diesel | −17.1 | DiD | 0.67 | 0.59 |
+| 26 Sep 2026 | diesel | +6.1 | raw / adjusted / DiD | 0.64 / 0.76 / 0.55 | – (4 days of data) |
 
-(petrol / diesel where both changed)
+(15 May 2025, diesel +1.8 cents, also passes, but the change is too small to measure a share: raw 0.91, adjusted 0.41.)
 
-Uncertainty: 95% bootstrap intervals, resampling whole stations, are very narrow (about ±0.5 percentage points; in `outputs/accise/passthrough.csv`). They only measure how much stations differ from each other, not shocks common to all stations on the same days, so they are a lower bound of the real uncertainty. The differences between the three methods are a better guide to how uncertain each number is.
+### Read with caution: pre-trend check failed
 
-**Pre-trend check** (`outputs/accise/pretrend.csv`): price on days −7..−2 minus price on day −1. An event is flagged when this is larger than 10% of the tax change. Flagged events:
+| Date | Fuel | Tax change | Method | 7 days | Movement before | Reading |
+|---|---|---|---|---|---|---|
+| 22 Mar 2022 | petrol / diesel | −30.5 | raw / adjusted | 0.92 / 0.98 and 0.89 / 0.98 | +3.7 / +4.6 cents | prices were already falling before the cut |
+| 1 Dec 2022 | petrol / diesel | +12.2 | raw / adjusted | 0.61 / 0.77 and 0.53 / 0.79 | +2.3 / +2.9 cents | prices were falling with Brent before the increase |
+| 15 May 2025 | petrol | −1.8 | all | −0.05 to 0.50 | −0.7 cents | tiny change, prices rising before |
+| 19 Mar 2026 | petrol / diesel | −24.4 | raw / adjusted | 0.51 / 0.98 and 0.26 / 0.89 | −3.3 / −4.3 cents | prices rising with crude oil before the cut |
+| 2 May 2026 | petrol | +18.3 | DiD | 1.16 | −2.1 cents | the two fuels were not moving in parallel |
+| 23 May 2026 | diesel | +12.2 | DiD | 0.48 | +2.0 cents | as above |
+| 7 Jun 2026 | diesel | +6.1 | raw / adjusted | 0.28 / 0.80 | +1.5 cents | 25% of a small tax change |
+| 4 Jul 2026 | diesel | +6.1 | raw / adjusted | 1.66 / 2.07 | +0.7 cents | 12% of a small tax change |
+| 28 Jul 2026 | diesel | −17.1 | raw / adjusted | 0.49 / 0.73 | −3.5 cents | prices rising before the cut |
+| 18 Sep 2026 | diesel | +4.9 | all | 1.13 to 1.46 | −4.9 cents | as large as the tax change: **not reliable** |
 
-| Date | Fuel | Price before vs day −1 | Reading |
-|---|---|---|---|
-| 22 Mar 2022 | both | +3.7 / +4.6 cents | prices were already falling before the cut |
-| 1 Dec 2022 | both | +2.3 / +2.9 cents | prices were falling (Brent was falling) before the increase |
-| 15 May 2025 | petrol | −0.7 cents | prices were rising before a tiny cut (−1.8 cents) |
-| 19 Mar 2026 | both | −3.3 / −4.3 cents | prices were rising with crude oil before the cut |
-| 7 Jun 2026 | diesel | +1.5 cents | small movement, 25% of a small tax change |
-| 4 Jul 2026 | diesel | +0.7 cents | small movement, 12% of a small tax change |
-| 28 Jul 2026 | diesel | −3.5 cents | prices rising before the cut |
-| 18 Sep 2026 | diesel | −4.9 cents | as large as the tax change itself: **this event is not reliable** |
-
-Where the DiD applies (one fuel's tax changed, or both in opposite directions), its pre-trend (difference between the two fuels) is also flagged on 15 May 2025 (0.3 cents, 16% of a 1.8-cent change), 2 May 2026 (−2.1 cents), 23 May 2026 (+2.0) and 18 September 2026 (−1.4). The two fuels did not always move in parallel before the change, a condition the DiD needs. 1 January 2023 and 1 January 2026 pass the check.
+Uncertainty: 95% bootstrap intervals, resampling whole stations, are very narrow (about ±0.5 percentage points; in `outputs/accise/sintesi.csv` and `passthrough.csv`). They only measure how much stations differ from each other, not shocks common to all stations on the same days, so they are a lower bound of the real uncertainty. The differences between methods are a better guide.
 
 What the data show:
 
-- **Large cuts reached the pump almost in full within a few days once oil costs are accounted for.** The 2022 cut was passed on 92% (raw) to 98% (adjusted) after 7 days. About 3/4 was already visible the day after.
-- **The March 2026 cut looks only half passed on in the raw data (51% petrol, 26% diesel).** In the same weeks Brent went from about 0.38 to 0.65 euro per litre, and with that rise taken into account the share is 89–98%. This adjusted figure depends on the model: it is an estimate, not a measurement.
-- **Diesel-only changes in 2026** (DiD estimates, which need no model) were passed on 48–77% after 7 days. Increases at the end of the cuts (4 July 2026) were passed on more than in full after 7 days, but other price movements pile up in that window: the 1-day values (61–94%) are more reliable.
-- The 18 September 2026 estimate (over 100% passed on) should be ignored: prices moved by as much as the tax change in the days before.
+- **Increases** that pass the check reached the pump in full or almost in full within 7 days: end of the 2022 cuts on 1 January 2023 (95–102%), petrol on 2 May 2026 (94–96%). About two thirds was already visible the day after.
+- **Cuts**: the two large cuts (22 March 2022 and 19 March 2026) both fail the check, so **the "98% after 7 days" figure for 2022 is no longer a main result**. The cuts that pass are smaller: petrol on 1 January 2026 (−4.9 cents: 69–84% after 7 days) and diesel on 28 July 2026 (−17.1 cents: 59% with DiD). With so few events, this does not show that cuts are passed on less than increases. It shows that the data cannot measure the large cuts cleanly.
+- **Diesel-only changes in 2026:** no event passes the check with all three methods over 7 days. 23 May passes with raw and adjusted (32% / 74%), 7 June and 28 July only with DiD (77% and 59%), 26 September with all three, but only 4 days of data exist (55–76% after 1 day). The diesel-only estimates range from about one third to three quarters. The methods disagree, so these numbers are imprecise.
+- The 4 July 2026 petrol increase appears passed on more than in full after 7 days (120–157%), but other price movements pile up in that window: the 1-day value (61–83%) is more reliable.
 - Changes came very close together in 2026 (for diesel, 18 and 26 September are 8 days apart). Overlapping windows are marked in `outputs/accise/eventi.csv` (`giorni_al_prossimo`).
 
 ## 3. Average-price sign (1 August 2023)

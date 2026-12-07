@@ -13,7 +13,7 @@ Three questions, on daily prices of ~22,000 Italian fuel stations (January 2022 
 Full results with tables: [`docs/risultati.md`](docs/risultati.md). Interactive dashboard: `streamlit run app/app.py`.
 
 1. **Rockets and feathers.** Over 2022–2026, diesel prices followed Brent increases faster than decreases. After 7 days the gap is +0.75 cents per cent of cost (95% interval +0.26 to +1.33), and decreases catch up after about two weeks. On the calmer 2023–2025 period alone the asymmetry is not distinguishable from zero, for both fuels and every brand. The asymmetry therefore comes from the crisis years, when wholesale diesel moved away from crude oil. Robustness check: with the refined-product spot price (EIA, New York Harbor) as cost instead of Brent, the 2022 asymmetry shrinks by about 60% but does not disappear (diesel +1.05 → +0.40, petrol +0.71 → +0.30 cents at 7 days).
-2. **Excise cuts.** Large cuts reached the pump almost in full within a few days once oil costs are accounted for (2022: 98% after 7 days). The March 2026 cut looks only half passed on in raw data, because crude oil rose by about 70% in the same weeks. With that rise taken into account the estimate is 89–98%. Diesel-only changes in 2026: 48–77% after 7 days (difference-in-differences). Each event comes with bootstrap intervals and a pre-trend check: the 18 September 2026 change fails it and is not reliable.
+2. **Excise changes.** Only events where prices were not already moving in the week before are main results (pre-trend check). Among those, increases reached the pump in full or almost within 7 days: 95–102% when the 2022 cuts ended (1 January 2023), 94–96% for petrol on 2 May 2026. The cuts that pass are small: 69–84% for petrol on 1 January 2026, 59% for diesel on 28 July 2026 (difference-in-differences). No diesel-only change passes the check with all three methods over 7 days; the estimates that do pass range from about one third to three quarters. **Read with caution:** the two large cuts (March 2022, "98% after 7 days" once oil costs are accounted for; March 2026, 89–98%) fail the check, because prices were already moving in the days before.
 3. **Average-price sign (August 2023).** No robust change in price dispersion: the sign of the estimate depends on the time window.
 
 ## Data
@@ -57,6 +57,10 @@ streamlit run app/app.py
 ```
 
 Every script can be re-run: files that already exist are not downloaded or rebuilt again. The app reads only the small files in `outputs/`, so it runs without the raw data.
+
+### Deploy on Streamlit Community Cloud
+
+The app reads only the small files in `outputs/` and `docs/metodo.md`, so it runs without `data/`. On share.streamlit.io choose this repository, branch `main`, main file `app/app.py`, and Python 3.12 under Advanced settings.
 
 ## Structure
 
