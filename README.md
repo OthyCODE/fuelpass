@@ -2,6 +2,10 @@
 
 Measuring how fast Italian petrol and diesel pump prices follow cost increases and decreases ("rockets and feathers"), using MIMIT open data.
 
+**Live app: [fuelpass-italia.streamlit.app](https://fuelpass-italia.streamlit.app/)** · by Othman Niass ([LinkedIn](https://www.linkedin.com/in/othman-niass))
+
+[![FuelPass app, first page](docs/img/app_home.png)](https://fuelpass-italia.streamlit.app/)
+
 Three questions, on daily prices of ~22,000 Italian fuel stations (January 2022 – September 2026):
 
 1. **Rockets and feathers.** Do pump prices follow oil price increases faster than decreases? Does this differ by brand, province and road type?

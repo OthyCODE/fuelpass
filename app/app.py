@@ -34,6 +34,8 @@ def cents(x: float) -> str:
 
 
 st.title("FuelPass")
+st.markdown("by **Othman Niass** · [LinkedIn](https://www.linkedin.com/in/othman-niass) · "
+            "[GitHub repository](https://github.com/OthyCODE/fuelpass)")
 st.caption("How fast do Italian pump prices follow oil costs up and down? "
            "Daily prices of ~22,000 stations, January 2022 – September 2026 "
            "(MIMIT open data).")
@@ -49,16 +51,76 @@ tabs = st.tabs(["Overview", "Rockets & feathers", "Excise cuts", "Price sign 202
                 "Data quality", "Method & limits"])
 
 # ---------------------------------------------------------------- Overview
+def interval_text(lo: float, hi: float) -> str:
+    """Plain-language reading of a 95% interval."""
+    return ("clearly above zero" if lo > 0 else
+            "clearly below zero" if hi < 0 else "not distinguishable from zero")
+
+
 with tabs[0]:
+    st.markdown(f"**Key results – {FUEL_LABEL[fuel].lower()}** "
+                "(switch fuel in the sidebar)")
+    k1, k2, k3 = st.columns(3)
+
+    # 1. Rockets and feathers: national self-service asymmetry after 7 days
+    rf = load_csv("rockets_feathers/sintesi.csv")
+    nat = rf[(rf["gruppo"] == "Italia") & (rf["carburante"] == fuel)
+             & (rf["modalita"] == "self")].set_index("tipo_gruppo")
+    full, calm = nat.loc["nazionale"], nat.loc["nazionale 2023-2025"]
+    with k1, st.container(border=True):
+        st.metric("Rockets & feathers, 2022–2026",
+                  f"{full['asimmetria_7g']:+.2f} c")
+        st.caption(
+            f"After 7 days, a 1-cent rise in crude oil has moved the price before taxes "
+            f"{full['asimmetria_7g']:.2f} cents more than a 1-cent fall "
+            f"({interval_text(full['asimmetria_7g_lo'], full['asimmetria_7g_hi'])}). "
+            f"In the calmer 2023–2025 years: {calm['asimmetria_7g']:+.2f} c, "
+            f"{interval_text(calm['asimmetria_7g_lo'], calm['asimmetria_7g_hi'])}.")
+
+    # 2. Excise: largest change that passes the pre-trend check
+    ex = load_csv("accise/sintesi.csv", ("data_evento",))
+    ok = ex[(ex["carburante"] == fuel) & ex["supera_controllo"] & ex["k7"].notna()]
+    top_day = ok.loc[ok["delta_tassa"].abs().idxmax(), "data_evento"]
+    top = ok[ok["data_evento"] == top_day]
+    lo7, hi7 = top["k7"].min(), top["k7"].max()
+    with k2, st.container(border=True):
+        st.metric("Excise changes", f"{lo7:.0%}–{hi7:.0%}" if hi7 - lo7 >= 0.005
+                  else f"{lo7:.0%}")
+        st.caption(
+            f"of the {top['delta_tassa'].iloc[0] * 100:+.1f}-cent tax change of "
+            f"{top_day:%-d %B %Y} reached the pump within 7 days: the largest change "
+            "that passes the pre-trend check. The big cuts of 2022 and 2026 fail it "
+            "and are shown with caution.")
+
+    # 3. Average-price sign: change in price dispersion, two time windows
+    cm = load_csv("cartello/modelli.csv")
+    cm = cm[(cm["modello"] == "serie storica nazionale") & (cm["carburante"] == fuel)
+            & (cm["variabile"] == "sd_cent")].set_index("finestra")["coef_post"]
+    with k3, st.container(border=True):
+        st.metric("Average-price sign, Aug 2023", "No robust effect")
+        st.caption(
+            f"Change in price dispersion inside provinces after the sign: "
+            f"{cm['6 mesi']:+.2f} cents comparing ±6 months, {cm['12 mesi']:+.2f} cents "
+            "comparing ±12 months. The result depends on the window chosen.")
+
     s = load_parquet("rockets_feathers/serie_nazionali_self.parquet")
     s = s[s["carburante"] == fuel]
     fig = go.Figure()
-    fig.add_scatter(x=s["data"], y=s["prezzo"], name="Pump price (self)")
-    fig.add_scatter(x=s["data"], y=s["p"], name="Net price (no excise, no VAT)")
-    fig.add_scatter(x=s["data"], y=s["c"], name="Brent crude, euro/litre")
+    # fixed colours, so that the reading guide below stays true with any theme
+    fig.add_scatter(x=s["data"], y=s["prezzo"], name="Pump price (self)",
+                    line=dict(color="#1f77b4"))
+    fig.add_scatter(x=s["data"], y=s["p"], name="Net price (no excise, no VAT)",
+                    line=dict(color="#ff7f0e"))
+    fig.add_scatter(x=s["data"], y=s["c"], name="Brent crude, euro/litre",
+                    line=dict(color="#2ca02c"))
     fig.update_layout(yaxis_title="euro per litre", hovermode="x unified",
                       legend=dict(orientation="h"), height=480)
     st.plotly_chart(fig, width="stretch")
+    st.info("**What to look at:** the gap between the orange line (net price) and the green "
+            "line (crude oil) is the margin for refining, transport and retail. It widened "
+            "in 2022, especially for diesel, which is where most of the asymmetry comes "
+            "from. The sudden drops of the blue line in March 2022 and March 2026 are the "
+            "excise cuts.")
     st.markdown(
         "National daily average of self-service prices communicated in the last 8 days. "
         "Net price = price / 1.22 − excise duty of the day. "
