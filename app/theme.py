@@ -323,6 +323,9 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 .fp-kpi-text {{ font-size: 0.85rem; color: {INK_2}; line-height: 1.55; margin-top: 0.7rem;
                 padding-top: 0.7rem; border-top: 1px solid {BORDER}; }}
 .fp-kpi-text b {{ color: {INK}; font-weight: 600; }}
+.fp-kpi-extra {{ font-size: 0.85rem; line-height: 1.5; color: {INK}; margin-top: 0.8rem;
+                 padding: 0.6rem 0.75rem; border-radius: 10px; background: rgba(255,176,32,0.07);
+                 border-left: 2px solid {FUEL_B}; }}
 .fp-caveat {{ color: {INK_3}; font-size: 0.88rem; margin: 0.9rem 0 0 0; }}
 
 /* section titles and notes */
@@ -398,7 +401,8 @@ def hero(chip: str, subtitle: str, author: str, linkedin: str, github: str) -> N
         unsafe_allow_html=True)
 
 
-def kpi(icon: str, label: str, value: str, unit: str, headline: str, detail_html: str) -> None:
+def kpi(icon: str, label: str, value: str, unit: str, headline: str, detail_html: str,
+        extra_html: str = "") -> None:
     """Key-result card: big number, a short headline (max 12 words), smaller detail.
     detail_html is built by the app from numbers, not user input."""
     assert len(headline.split()) <= 12, headline
@@ -409,7 +413,9 @@ def kpi(icon: str, label: str, value: str, unit: str, headline: str, detail_html
         f'<div class="fp-kpi-value"><span class="fp-grad" style="white-space:nowrap">{html.escape(value)}</span>'
         f'<span class="fp-kpi-unit">{html.escape(unit)}</span></div>'
         f'<div class="fp-kpi-headline">{html.escape(headline)}</div>'
-        f'<div class="fp-kpi-text">{detail_html}</div></div>',
+        f'<div class="fp-kpi-text">{detail_html}</div>'
+        + (f'<div class="fp-kpi-extra">{extra_html}</div>' if extra_html else '')
+        + '</div>',
         unsafe_allow_html=True)
 
 

@@ -111,6 +111,18 @@ with tabs[0]:
     nat = rf[(rf["gruppo"] == "Italia") & (rf["carburante"] == fuel)
              & (rf["modalita"] == "self")].set_index("tipo_gruppo")
     full, calm = nat.loc["nazionale"], nat.loc["nazionale 2023-2025"]
+    # robustness: same model with the refined-product price (EIA) as cost
+    rob = load_csv("rockets_feathers/robustezza_costo.csv")
+    rob = rob[(rob["carburante"] == fuel) & (rob["periodo"] == "2022-2026")]
+    rob = rob.set_index("costo")["asimmetria_7g"]
+    shrink = 1 - rob["prodotto"] / rob["brent"]
+    change = f"({rob['brent']:+.2f} → {rob['prodotto']:+.2f})"
+    robust_line = (
+        "With refined-product prices instead of crude oil, the gap shrinks by about "
+        f"<b>{round(shrink * 20) * 5:.0f}%</b> {change}: most of it is refining margins."
+        if shrink >= 0.5 else
+        "With refined-product prices instead of crude oil, the gap changes little "
+        f"{change}: refining margins explain only a small part of it.")
     with k1:
         th.kpi("updown", "Rockets & feathers · 2022–2026", f"{full['asimmetria_7g']:+.2f}",
                "cents",
@@ -121,7 +133,8 @@ with tabs[0]:
                f"taxes <b>{full['asimmetria_7g']:.2f} cents more</b> than a 1-cent fall "
                f"({interval_text(full['asimmetria_7g_lo'], full['asimmetria_7g_hi'])}). "
                f"Calmer 2023–2025: {calm['asimmetria_7g']:+.2f}, "
-               f"{interval_text(calm['asimmetria_7g_lo'], calm['asimmetria_7g_hi'])}.")
+               f"{interval_text(calm['asimmetria_7g_lo'], calm['asimmetria_7g_hi'])}.",
+               robust_line)
 
     # 2. Excise: largest change that passes the pre-trend check
     ex = load_csv("accise/sintesi.csv", ("data_evento",))

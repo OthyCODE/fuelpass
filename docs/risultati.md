@@ -12,7 +12,7 @@ Cumulative response of the national average **net** price to a 1 cent change of 
 |---|---|---|---|---|
 | Jan 2022 – Sep 2026 | Diesel | 1.09 | 0.34 | **+0.75** [+0.26, +1.33] |
 | Jan 2022 – Sep 2026 | Petrol | 0.72 | 0.34 | +0.38 [−0.06, +0.75] |
-| 2023 – 2025 only | Diesel | 0.53 | 0.40 | +0.13 [−0.11, +0.36] |
+| 2023 – 2025 only | Diesel | 0.53 | 0.40 | +0.12 [−0.11, +0.36] |
 | 2023 – 2025 only | Petrol | 0.42 | 0.39 | +0.03 [−0.21, +0.22] |
 
 What the data show:
@@ -32,12 +32,12 @@ The same national model (self service), with the cost measured by the EIA daily 
 | Period | Fuel | Cost = Brent | Cost = refined product |
 |---|---|---|---|
 | 2022 | Diesel | +1.05 [+0.49, +1.57] | **+0.40** [+0.14, +0.88] |
-| 2022 | Petrol | +0.71 [+0.43, +1.00] | **+0.30** [+0.03, +0.65] |
+| 2022 | Petrol | +0.70 [+0.43, +1.00] | **+0.30** [+0.03, +0.65] |
 | 2022–2026 | Diesel | +0.75 [+0.24, +1.32] | +0.26 [−0.07, +0.66] |
 | 2022–2026 | Petrol | +0.38 [−0.04, +0.81] | +0.31 [+0.03, +0.58] |
-| 2023–2025 | Diesel | +0.13 [−0.12, +0.34] | +0.10 [−0.02, +0.19] |
+| 2023–2025 | Diesel | +0.12 [−0.12, +0.34] | +0.10 [−0.02, +0.19] |
 | 2023–2025 | Petrol | +0.03 [−0.20, +0.21] | +0.08 [−0.04, +0.21] |
-| 2026 | Diesel | +0.91 [+0.11, +1.39] | +0.34 [−0.32, +0.73] |
+| 2026 | Diesel | +0.90 [+0.11, +1.39] | +0.34 [−0.32, +0.73] |
 | 2026 | Petrol | +0.28 [−0.21, +0.59] | +0.33 [−0.12, +0.70] |
 
 What the data show: **with the refined-product cost the 2022 asymmetry shrinks by about 60%, but it does not disappear** (7 days). Over the whole period the diesel asymmetry is no longer distinguishable from zero, while for petrol a small asymmetry remains (+0.31, interval +0.03 to +0.58). A large part of the asymmetry measured with Brent therefore comes from refining margins, which Brent does not see. A smaller part remains even with a cost that includes them: 0.3–0.4 cents per cent of cost in 2022, and for petrol also at 14 days (+0.82, interval +0.32 to +1.85). New York is not the Mediterranean market that supplies Italy, and Platts Mediterranean prices are not free, so this is again an approximation.
