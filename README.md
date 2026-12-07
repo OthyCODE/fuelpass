@@ -66,6 +66,17 @@ Every script can be re-run: files that already exist are not downloaded or rebui
 
 The app reads only the small files in `outputs/` and `docs/metodo.md`, so it runs without `data/`. On share.streamlit.io choose this repository, branch `main`, main file `app/app.py`, and Python 3.12 under Advanced settings.
 
+### Static version (Netlify)
+
+`src/build_site.py` turns the same app into a static website in `site/`: it runs `app/app.py` with a stand-in for Streamlit that writes HTML, tables and chart data for every selector state, so every number is the one the app shows. Plotly.js, the fonts and the world map are copied into `site/`, so the page loads nothing from other servers.
+
+```
+.venv/bin/python src/build_site.py
+cd site && python -m http.server 8000   # open http://localhost:8000
+```
+
+To publish, drag the `site/` folder (or a zip of its contents) onto Netlify's "Deploy manually" page, or connect the repository with publish directory `site` and no build command.
+
 ## Structure
 
 ```
@@ -76,6 +87,9 @@ src/enrich.py          provinces, daily costs and excise, station attributes
 src/analysis/          checks and the three analyses (DuckDB on Parquet)
 app/app.py             Streamlit dashboard
 app/theme.py           colours, chart template and page style of the dashboard
+src/build_site.py      builds the static website in site/ from app/app.py
+src/site_assets/       CSS and JavaScript of the static website
+site/                  static website, ready for Netlify (generated)
 .streamlit/config.toml dashboard theme
 data/reference/        hand-built tables (on GitHub)
 data/raw, data/clean   large files (not on GitHub)

@@ -350,7 +350,9 @@ with tabs[1]:
                      arrayminus=g["asimmetria_7g"] - g["asimmetria_7g_lo"]),
         hovertemplate="<b>%{y}</b>: %{x:+.2f}<extra></extra>"))
     th.ref_line(fig, x=0)
-    fig.update_layout(height=max(320, 24 * len(g) + 80), showlegend=False,
+    # top margin keeps the top axis title clear of the chart toolbar on phones
+    fig.update_layout(height=max(320, 24 * len(g) + 110), showlegend=False,
+                      margin=dict(t=100),
                       xaxis=dict(title="asymmetry at 7 days (cents per cent of cost)",
                                  showgrid=True, gridcolor=th.GRID, side="top"),
                       yaxis=dict(showgrid=False, title=None))

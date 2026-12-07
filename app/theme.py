@@ -117,6 +117,12 @@ def chart(fig: go.Figure, unit: str = "", fmt: str = ".2f",
         if not dates:
             fig.update_xaxes(unifiedhovertitle=dict(text=f"{x_label} %{{x}}"))
 
+    # leave room between a top legend and the toolbar (top right) on narrow charts
+    legend_on_top = (fig.layout.showlegend is not False
+                     and sum(t.showlegend is not False for t in fig.data) > 1)
+    if legend_on_top and not dates and not geo and fig.layout.margin.t is None:
+        fig.update_layout(margin=dict(t=60))
+
     if dates:
         fig.update_xaxes(
             hoverformat="%-d %b %Y",

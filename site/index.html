@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FuelPass · Italian fuel prices</title>
+<meta name="description" content="How fast Italian pump prices follow oil costs up and down, and how much of each excise change reaches drivers. Daily prices of ~22,000 stations, 2022–2026.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛽</text></svg>">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+
+<style>
+/* page background with an orange-amber glow at the top */
+.stApp {
+  background:
+    radial-gradient(1100px 420px at 50% -120px, rgba(255,106,61,0.20), rgba(255,176,32,0.07) 45%, rgba(11,16,32,0) 75%),
+    #0B1020;
+}
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 1200px; padding-top: 2.4rem; padding-bottom: 3rem; }
+h1, h2, h3, h4 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; letter-spacing: -0.02em; }
+
+/* hero */
+.fp-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem; align-items: center;
+            padding: 0.5rem 0 1.6rem 0; }
+.fp-chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.8rem;
+            border: 1px solid rgba(255,176,32,0.35); border-radius: 999px;
+            background: rgba(255,106,61,0.08); color: #FFC56B; font-size: 0.8rem;
+            font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.fp-chip i { width: 7px; height: 7px; border-radius: 50%; background: #FFB020;
+              box-shadow: 0 0 10px #FFB020; display: inline-block; }
+.fp-hero h1.fp-title { font-family: "Space Grotesk", "Inter", system-ui, sans-serif !important; font-size: clamp(2.8rem, 6vw, 4.6rem) !important; font-weight: 700;
+             line-height: 1.0 !important; letter-spacing: -0.04em; color: #E8EBF3; margin: 1rem 0 0 0; padding: 0 !important; }
+.fp-grad { background: linear-gradient(90deg, #FF6A3D, #FFB020); -webkit-background-clip: text;
+            background-clip: text; color: transparent; }
+.fp-subtitle { font-size: 1.12rem; line-height: 1.6; color: #A3ACC2; margin: 1.3rem 0 1.5rem 0 !important;
+                max-width: 36rem; }
+.fp-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
+.fp-btns { display: flex; flex-wrap: nowrap; gap: 0.6rem; }
+.fp-by { color: #A3ACC2; font-size: 0.95rem; margin-right: 0.3rem; }
+.fp-by b { color: #E8EBF3; font-weight: 600; }
+.fp-btn { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.6rem 1.05rem;
+           border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: #FFFFFF !important;
+           text-decoration: none !important; transition: transform .15s ease, box-shadow .15s ease,
+           background .15s ease; }
+.fp-btn:hover { transform: translateY(-2px); }
+.fp-btn:focus-visible { outline: 2px solid #FFB020; outline-offset: 2px; }
+.fp-linkedin { background: #0A66C2; box-shadow: 0 6px 18px rgba(10,102,194,0.35); }
+.fp-linkedin:hover { background: #0B74DA; box-shadow: 0 10px 24px rgba(10,102,194,0.5); }
+.fp-github { background: #161B22; border: 1px solid rgba(255,255,255,0.16); }
+.fp-github:hover { background: #21262D; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
+.fp-illu { width: 100%; max-width: 620px; height: auto; display: block; margin-left: auto; }
+
+/* hero animation (light, and off for readers who prefer less motion) */
+.fp-draw, .fp-draw2 { stroke-dasharray: 400; stroke-dashoffset: 0; }  /* 400 > path length */
+.fp-draw { animation: fpDraw 2.2s ease-out .2s both; }
+.fp-draw2 { animation: fpDraw 3.4s ease-in-out .5s both; }
+.fp-rocket { animation: fpFade .5s ease 2.2s both, fpBob 2.8s ease-in-out 2.7s infinite; }
+.fp-flame { transform-box: fill-box; transform-origin: top center; animation: fpFlame .35s ease-in-out infinite alternate; }
+.fp-feather { animation: fpFade .6s ease 3.5s both, fpSway 4.5s ease-in-out 3.5s infinite; }
+@keyframes fpDraw { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+@keyframes fpFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fpBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes fpFlame { from { transform: scaleY(0.7); } to { transform: scaleY(1.15); } }
+@keyframes fpSway { 0%, 100% { transform: rotate(-9deg) translateY(0); } 50% { transform: rotate(9deg) translateY(3px); } }
+/* charts fade in when redrawn */
+.stPlotlyChart { animation: fp-fade .45s ease both; }
+@keyframes fp-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.modebar-btn { border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .fp-draw, .fp-draw2 { animation: none; stroke-dashoffset: 0; }
+  .stPlotlyChart { animation: none; }
+  .fp-rocket, .fp-feather { animation: none; opacity: 1; }
+  .fp-flame { animation: none; }
+}
+
+/* cards */
+.fp-card { background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; }
+.fp-kpi { padding: 1.35rem 1.4rem 1.4rem 1.4rem; min-height: 18.5rem; position: relative; overflow: hidden; }
+.fp-kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+                   background: linear-gradient(90deg, transparent, rgba(255,176,32,0.55), transparent); }
+.fp-kpi-head { display: flex; align-items: center; gap: 0.7rem; }
+.fp-kpi-icon { width: 38px; height: 38px; border-radius: 11px; display: inline-flex;
+                align-items: center; justify-content: center; color: #FFC56B;
+                background: rgba(255,106,61,0.12); border: 1px solid rgba(255,176,32,0.25); }
+.fp-kpi-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em;
+                 text-transform: uppercase; color: #A3ACC2; }
+.fp-kpi-value { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; font-size: clamp(2.7rem, 3.8vw, 3.4rem); font-weight: 700;
+                 line-height: 1.05; letter-spacing: -0.03em; margin: 1rem 0 0.2rem 0; }
+.fp-kpi-unit { white-space: nowrap; font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 0.95rem; font-weight: 500; color: #A3ACC2;
+                margin-left: 0.35rem; letter-spacing: 0; }
+.fp-kpi-headline { font-size: 1.08rem; font-weight: 600; color: #E8EBF3; line-height: 1.4; margin-top: 0.7rem; }
+.fp-kpi-text { font-size: 0.85rem; color: #A3ACC2; line-height: 1.55; margin-top: 0.7rem;
+                padding-top: 0.7rem; border-top: 1px solid rgba(255,255,255,0.08); }
+.fp-kpi-text b { color: #E8EBF3; font-weight: 600; }
+.fp-kpi-extra { font-size: 0.85rem; line-height: 1.5; color: #E8EBF3; margin-top: 0.8rem;
+                 padding: 0.6rem 0.75rem; border-radius: 10px; background: rgba(255,176,32,0.07);
+                 border-left: 2px solid #FFB020; }
+.fp-caveat { color: #8A93AB; font-size: 0.88rem; margin: 0.9rem 0 0 0; }
+
+/* section titles and notes */
+.fp-section { margin: 2.4rem 0 0.6rem 0; }
+.fp-section h3 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; font-size: 1.45rem; font-weight: 600; color: #E8EBF3;
+                  margin: 0; padding: 0; }
+.fp-section p { color: #A3ACC2; margin: 0.35rem 0 0 0; font-size: 0.98rem; max-width: 62rem;
+                 line-height: 1.55; }
+.fp-section p b { color: #E8EBF3; }
+.fp-note { border: 1px solid rgba(255,176,32,0.22); background: rgba(255,106,61,0.06);
+            padding: 0.95rem 1.1rem; border-radius: 14px; color: #E8EBF3;
+            font-size: 0.97rem; line-height: 1.6; margin: 0.8rem 0 1rem 0; }
+.fp-swatch { display: inline-block; width: 0.85rem; height: 3px; border-radius: 2px;
+              vertical-align: middle; margin: 0 0.25rem 0.15rem 0.1rem; }
+
+/* how it works */
+.fp-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 0.4rem; }
+.fp-step { padding: 1.2rem 1.25rem; }
+.fp-step-top { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.6rem; }
+.fp-step-n { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; font-size: 0.85rem; font-weight: 700; color: #FFB020; }
+.fp-step-icon { color: #FFC56B; display: inline-flex; }
+.fp-step h4 { font-size: 1.1rem; margin: 0; padding: 0; color: #E8EBF3; }
+.fp-step p { color: #A3ACC2; font-size: 0.93rem; line-height: 1.55; margin: 0; }
+
+/* footer */
+.fp-footer { margin-top: 3.5rem; padding: 1.6rem 0 0.5rem 0; border-top: 1px solid rgba(255,255,255,0.08);
+              display: grid; grid-template-columns: 1.1fr 1.6fr 1fr; gap: 1.5rem;
+              color: #A3ACC2; font-size: 0.9rem; line-height: 1.6; }
+.fp-footer h5 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; color: #E8EBF3; font-size: 0.95rem; margin: 0 0 0.4rem 0; padding: 0; }
+.fp-footer a { color: #FFC56B !important; text-decoration: none; }
+.fp-footer a:hover { text-decoration: underline; }
+
+/* tabs, pills, tables */
+.stTabs [data-baseweb="tab-list"] { gap: 0.4rem; border-bottom: 1px solid rgba(255,255,255,0.08); overflow-x: auto; }
+.stTabs [data-baseweb="tab"] { font-size: 0.98rem; padding: 0.65rem 0.9rem; border-radius: 10px 10px 0 0; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] { color: #E8EBF3; }
+.stTabs [data-baseweb="tab-highlight"] { background: linear-gradient(90deg, #FF6A3D, #FFB020); height: 3px; }
+[data-testid="stDataFrame"] { border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; overflow: hidden; }
+[data-testid="stExpander"] details { border-color: rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.02); }
+
+/* phones */
+@media (max-width: 900px) {
+  .fp-hero { grid-template-columns: 1fr; gap: 0.5rem; }
+  .fp-illu { max-width: 360px; margin: 0.4rem auto 0 auto; }
+  .fp-by { flex-basis: 100%; }
+  .fp-btn { padding: 0.55rem 0.9rem; font-size: 0.92rem; }
+  .fp-steps, .fp-footer { grid-template-columns: 1fr; }
+  .fp-kpi { min-height: 0; }
+  .block-container { padding-top: 1.2rem; padding-left: 1rem; padding-right: 1rem; }
+}
+</style>
+
+<script src="plotly.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="stApp"><main class="block-container st-block" data-testid="stMain">
+<div class="st-el"><div class="st-mdc"><div class="fp-hero"><div><span class="fp-chip"><i></i>Italian fuel prices · 2022–2026</span><h1 class="fp-title">Fuel<span class="fp-grad">Pass</span></h1><p class="fp-subtitle">How fast do Italian pump prices follow oil costs up and down, and how much of each excise change reaches drivers? Daily prices of ~22,000 stations, January 2022 – September 2026 (MIMIT open data).</p><div class="fp-actions"><span class="fp-by">by <b>Othman Niass</b></span><span class="fp-btns"><a class="fp-btn fp-linkedin" href="https://www.linkedin.com/in/othman-niass" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>LinkedIn</a><a class="fp-btn fp-github" href="https://github.com/OthyCODE/fuelpass" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a></span></div></div><div><svg class="fp-illu" viewBox="0 0 420 300" role="img" aria-label="Fuel pump with a line rising like a rocket and one falling like a feather"><defs><linearGradient id="fpFuel" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF6A3D"/><stop offset="1" stop-color="#FFB020"/></linearGradient><linearGradient id="fpBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C2546"/><stop offset="1" stop-color="#11172C"/></linearGradient><radialGradient id="fpGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF6A3D" stop-opacity="0.28"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/></radialGradient></defs><g stroke="rgba(255,255,255,0.05)" stroke-width="1"><path d="M170 60H410M170 120H410M170 180H410M170 240H410"/></g><circle cx="100" cy="160" r="120" fill="url(#fpGlow)"/><rect x="34" y="66" width="122" height="22" rx="9" fill="#232C4D"/><rect x="42" y="80" width="106" height="172" rx="16" fill="url(#fpBody)" stroke="rgba(255,255,255,0.12)"/><rect x="58" y="100" width="74" height="46" rx="9" fill="#0B1020" stroke="url(#fpFuel)" stroke-width="1.5"/><rect x="67" y="113" width="44" height="6" rx="3" fill="url(#fpFuel)"/><rect x="67" y="126" width="28" height="6" rx="3" fill="rgba(255,255,255,0.22)"/><rect x="60" y="162" width="70" height="62" rx="11" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)"/><path d="M95 174c8 10 12 16 12 22a12 12 0 0 1-24 0c0-6 4-12 12-22z" fill="url(#fpFuel)"/><rect x="30" y="250" width="130" height="12" rx="6" fill="#232C4D"/><path d="M148 118c34 0 36 52 26 92" stroke="#2A3456" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="164" y="206" width="18" height="30" rx="5" fill="#2A3456"/><path class="fp-draw" d="M188 246L228 222L262 230L306 156L356 78" stroke="url(#fpFuel)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(360 72) rotate(32)"><g class="fp-rocket"><path d="M0-14C7-7 7 6 5 11H-5C-7 6-7-7 0-14z" fill="#FFB020"/><circle cx="0" cy="-2" r="2.4" fill="#0B1020"/><path d="M-5 5L-10 12H-4zM5 5L10 12H4z" fill="#FF6A3D"/><path class="fp-flame" d="M-3 12Q0 22 3 12z" fill="#FF6A3D"/></g></g><path class="fp-draw2" d="M188 96C236 100 252 150 292 170S342 214 378 220" stroke="#338CED" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="translate(384 222) rotate(70)"><g class="fp-feather"><path d="M0-17C10-9 10 8 0 17C-10 8-10-9 0-17z" fill="rgba(51,140,237,0.22)" stroke="#338CED" stroke-width="1.5"/><path d="M0-17V24M0-6L5-10M0 0L-5-4M0 6L5 2" stroke="#338CED" stroke-width="1.2" stroke-linecap="round"/></g></g></svg></div></div></div></div><div class="st-el"><div class="st-widget" data-w="fuel" data-global="1"><div class="st-pills"><button type="button" class="st-pill" data-v="benzina" aria-pressed="false"><span class="mi">local_gas_station</span>Petrol</button><button type="button" class="st-pill active" data-v="gasolio" aria-pressed="true"><span class="mi">local_shipping</span>Diesel</button></div></div></div><div class="st-el"><div class="st-tabs" role="tablist"><button type="button" role="tab" class="st-tab active" data-tab="0" aria-selected="true"><span class="mi">space_dashboard</span>Overview</button><button type="button" role="tab" class="st-tab" data-tab="1" aria-selected="false"><span class="mi">rocket_launch</span>Rockets &amp; feathers</button><button type="button" role="tab" class="st-tab" data-tab="2" aria-selected="false"><span class="mi">receipt_long</span>Excise changes</button><button type="button" role="tab" class="st-tab" data-tab="3" aria-selected="false"><span class="mi">signpost</span>Price sign 2023</button><button type="button" role="tab" class="st-tab" data-tab="4" aria-selected="false"><span class="mi">verified</span>Data quality</button><button type="button" role="tab" class="st-tab" data-tab="5" aria-selected="false"><span class="mi">menu_book</span>Method &amp; limits</button></div><div class="st-panel st-block" role="tabpanel" data-tab="0"><div class="st-loading">Loading…</div></div><div class="st-panel st-block" role="tabpanel" data-tab="1" hidden><div class="st-loading">Loading…</div></div><div class="st-panel st-block" role="tabpanel" data-tab="2" hidden><div class="st-loading">Loading…</div></div><div class="st-panel st-block" role="tabpanel" data-tab="3" hidden><div class="st-loading">Loading…</div></div><div class="st-panel st-block" role="tabpanel" data-tab="4" hidden><div class="st-loading">Loading…</div></div><div class="st-panel st-block" role="tabpanel" data-tab="5" hidden><div class="st-loading">Loading…</div></div></div><div class="st-el"><div class="st-mdc"><div class="fp-footer"><div><h5>FuelPass</h5>by Othman Niass<br><a href="https://www.linkedin.com/in/othman-niass" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/OthyCODE/fuelpass" target="_blank" rel="noopener">GitHub</a></div><div><h5>Data sources</h5>MIMIT fuel price open data (daily prices at 8:00 and station registry) · Brent crude and EIA New York Harbor spot prices (FRED) · EUR/USD reference rate (European Central Bank) · excise duties from the legal acts · EU Weekly Oil Bulletin for validation.</div><div><h5>Updated</h5>Data through 30 September 2026 · last update 7 December 2026<br><br>The data show patterns, not their cause.</div></div></div></div>
+</main></div>
+<script id="fp-config" type="application/json">{"fuel": "gasolio", "template": {"data": {"scatter": [{"line": {"width": 2}, "type": "scatter"}]}, "layout": {"barcornerradius": 4, "colorway": ["#338CED", "#F2622E", "#0FA898", "#9887EF"], "font": {"color": "#A3ACC2", "family": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", sans-serif", "size": 13}, "geo": {"bgcolor": "rgba(0,0,0,0)", "coastlinecolor": "#2A3352", "countrycolor": "#2A3352", "lakecolor": "#0B1020", "landcolor": "#161D36", "oceancolor": "#0B1020", "showframe": false, "showocean": true}, "hoverlabel": {"bgcolor": "#161D36", "bordercolor": "rgba(255,255,255,0.15)", "font": {"color": "#E8EBF3", "family": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", sans-serif", "size": 12}}, "legend": {"bgcolor": "rgba(0,0,0,0)", "font": {"color": "#A3ACC2", "size": 12}, "orientation": "h", "x": 0, "xanchor": "left", "y": 1.0, "yanchor": "bottom"}, "margin": {"b": 8, "l": 8, "r": 16, "t": 40}, "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)", "xaxis": {"automargin": true, "linecolor": "rgba(255,255,255,0.22)", "showgrid": false, "showline": true, "tickcolor": "rgba(255,255,255,0.22)", "tickfont": {"color": "#A3ACC2", "size": 12}, "ticklen": 4, "ticks": "outside", "title": {"font": {"color": "#A3ACC2", "size": 12}}, "zeroline": false}, "yaxis": {"automargin": true, "gridcolor": "rgba(255,255,255,0.07)", "gridwidth": 1, "linecolor": "rgba(255,255,255,0.22)", "showgrid": true, "showline": false, "tickcolor": "rgba(255,255,255,0.22)", "tickfont": {"color": "#A3ACC2", "size": 12}, "ticklen": 4, "ticks": "", "title": {"font": {"color": "#A3ACC2", "size": 12}}, "zeroline": false}}}, "tabs": 6, "resetOnFuel": ["Excise change"]}</script>
+</body>
+</html>
