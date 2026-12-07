@@ -72,34 +72,28 @@ def table(df: pd.DataFrame, config: dict) -> None:
 
 
 # ---------------------------------------------------------------- header
+LINKEDIN = "https://www.linkedin.com/in/othman-niass"
+GITHUB = "https://github.com/OthyCODE/fuelpass"
+LAST_UPDATE = "7 December 2026"      # date of the last analysis run
+
 th.hero(
-    eyebrow="Italian fuel prices · 2022–2026",
-    title="FuelPass",
+    chip="Italian fuel prices · 2022–2026",
     subtitle="How fast do Italian pump prices follow oil costs up and down, and how much "
              "of each excise change reaches drivers? Daily prices of ~22,000 stations, "
              "January 2022 – September 2026 (MIMIT open data).",
-    author="Othman Niass",
-    links={"LinkedIn": "https://www.linkedin.com/in/othman-niass",
-           "GitHub": "https://github.com/OthyCODE/fuelpass"},
-)
+    author="Othman Niass", linkedin=LINKEDIN, github=GITHUB)
 
-fuel = st.segmented_control("Fuel", list(FUEL_LABEL), format_func=FUEL_LABEL.get,
-                            default="benzina", key="fuel") or "benzina"
+FUEL_PILL = {"benzina": ":material/local_gas_station: Petrol",
+             "gasolio": ":material/local_shipping: Diesel"}
+fuel = st.pills("Fuel", list(FUEL_PILL), format_func=FUEL_PILL.get, default="benzina",
+                key="fuel", label_visibility="collapsed") or "benzina"
 
-with st.sidebar:
-    st.markdown("### About")
-    st.markdown(
-        '<div class="fp-side"><b>Reading the results.</b> An asymmetry is not proof of '
-        "collusion. It can also come from inventories bought at older prices, local "
-        "competition, search costs of drivers or other costs not in the model. The data "
-        "show patterns; they do not identify their cause.<br><br>"
-        "<b>Data.</b> MIMIT daily prices at 8:00, Brent (FRED), EUR/USD (ECB), excise "
-        "duties from the legal acts, EU Weekly Oil Bulletin for validation.<br><br>"
-        '<a href="https://github.com/OthyCODE/fuelpass">Code and documentation ↗</a></div>',
-        unsafe_allow_html=True)
-
-tabs = st.tabs(["Overview", "Rockets & feathers", "Excise changes", "Price sign 2023",
-                "Data quality", "Method & limits"])
+tabs = st.tabs([":material/space_dashboard: Overview",
+                ":material/rocket_launch: Rockets & feathers",
+                ":material/receipt_long: Excise changes",
+                ":material/signpost: Price sign 2023",
+                ":material/verified: Data quality",
+                ":material/menu_book: Method & limits"])
 
 # ---------------------------------------------------------------- Overview
 with tabs[0]:
@@ -113,7 +107,7 @@ with tabs[0]:
              & (rf["modalita"] == "self")].set_index("tipo_gruppo")
     full, calm = nat.loc["nazionale"], nat.loc["nazionale 2023-2025"]
     with k1:
-        th.kpi("Rockets & feathers · 2022–2026", f"{full['asimmetria_7g']:+.2f}",
+        th.kpi("updown", "Rockets & feathers · 2022–2026", f"{full['asimmetria_7g']:+.2f}",
                "cents",
                f"After 7 days, a 1-cent rise in crude oil has moved the price before "
                f"taxes <b>{full['asimmetria_7g']:.2f} cents more</b> than a 1-cent fall "
@@ -128,8 +122,8 @@ with tabs[0]:
     top = ok[ok["data_evento"] == top_day]
     lo7, hi7 = top["k7"].min(), top["k7"].max()
     with k2:
-        th.kpi("Excise changes", f"{lo7:.0%}–{hi7:.0%}" if hi7 - lo7 >= 0.005
-               else f"{lo7:.0%}", "passed on",
+        th.kpi("percent", "Excise changes", f"{lo7:.0%}–{hi7:.0%}" if hi7 - lo7 >= 0.005
+               else f"{lo7:.0%}", "",
                f"of the <b>{top['delta_tassa'].iloc[0] * 100:+.1f}-cent</b> tax change of "
                f"{top_day:%-d %B %Y} reached the pump within 7 days: the largest change "
                "that passes the pre-trend check. The big cuts of 2022 and 2026 fail it "
@@ -140,11 +134,15 @@ with tabs[0]:
     cm = cm[(cm["modello"] == "serie storica nazionale") & (cm["carburante"] == fuel)
             & (cm["variabile"] == "sd_cent")].set_index("finestra")["coef_post"]
     with k3:
-        th.kpi("Average-price sign · Aug 2023", "Not robust", "",
+        th.kpi("sign", "Average-price sign · Aug 2023", "Not robust", "",
                "Change in price dispersion inside provinces after the sign: "
                f"<b>{cm['6 mesi']:+.2f} cents</b> comparing ±6 months, "
                f"<b>{cm['12 mesi']:+.2f} cents</b> comparing ±12 months. The result "
                "depends on the window chosen.")
+    st.markdown('<p class="fp-caveat">An asymmetry is not proof of collusion: inventories, '
+                "local competition, search costs of drivers or costs outside the model can "
+                "produce the same pattern. The data show patterns; they do not identify "
+                "their cause.</p>", unsafe_allow_html=True)
 
     th.section("Pump price, net price and crude oil",
                "National daily average of self-service prices, euro per litre.")
@@ -162,13 +160,27 @@ with tabs[0]:
     th.show(fig)
     th.note(
         f"<b>What to look at:</b> the gap between the {th.swatch(th.COLOR['net'])}orange "
-        f"line (net price) and the {th.swatch(th.COLOR['brent'])}aqua line (crude oil) is "
+        f"line (net price) and the {th.swatch(th.COLOR['brent'])}teal line (crude oil) is "
         "the margin for refining, transport and retail. It widened in 2022, especially "
         "for diesel, which is where most of the asymmetry comes from. The sudden drops of "
         f"the {th.swatch(th.COLOR['pump'])}blue line in March 2022 and March 2026 are the "
         "excise cuts.")
     st.caption("Prices communicated in the last 8 days. Net price = price / 1.22 − excise "
                "duty of the day.")
+
+    th.section("How it works", "From 160 million raw price rows to three numbers.")
+    th.how_it_works([
+        ("data", "Data",
+         "Daily prices of ~22,000 stations from MIMIT open data, 2022–2026, cleaned one "
+         "quarter at a time, plus Brent, the EUR/USD rate and the excise duty of each day."),
+        ("model", "Model",
+         "An error-correction model compares price reactions to cost increases and "
+         "decreases; an event study follows the same stations around each excise change; "
+         "dispersion is compared before and after the 2023 sign."),
+        ("results", "Results",
+         "Asymmetries with 95% intervals, pass-through with a pre-trend check, and every "
+         "series validated against MIMIT and the EU Weekly Oil Bulletin."),
+    ])
 
 # ---------------------------------------------------------------- Rockets & feathers
 with tabs[1]:
@@ -250,7 +262,7 @@ with tabs[1]:
         color = th.COLOR["brent" if key == "brent" else "prodotto"]
         fig.add_scatter(
             x=g["periodo"], y=g["asimmetria_7g"], mode="markers", name=label,
-            marker=dict(size=11, color=color, line=dict(color="#ffffff", width=2)),
+            marker=dict(size=11, color=color, line=dict(color=th.BG, width=2)),
             error_y=dict(type="data", symmetric=False, color=th.rgba(color, 0.55),
                          thickness=2, width=0,
                          array=g["asimmetria_7g_hi"] - g["asimmetria_7g"],
@@ -264,8 +276,8 @@ with tabs[1]:
     th.show(fig)
     r["costo"] = r["costo"].map(cost_label)
     table(r, {"costo": "Cost", "periodo": "Period",
-              "risposta_aumento_7g": num("Response to increase, 7d"),
-              "risposta_calo_7g": num("Response to decrease, 7d"),
+              "risposta_aumento_7g": num("Increase, 7d", help="Response to a 1-cent cost increase after 7 days"),
+              "risposta_calo_7g": num("Decrease, 7d", help="Response to a 1-cent cost decrease after 7 days"),
               "asimmetria_7g": num("Asymmetry, 7d", "%+.2f"),
               "asimmetria_7g_lo": num("95% low", "%+.2f"),
               "asimmetria_7g_hi": num("95% high", "%+.2f"),
@@ -276,7 +288,7 @@ with tabs[1]:
     th.section("By group", "Self service, asymmetry 7 days after the change, with 95% "
                            "intervals.")
     kinds = ["marchio", "strada", "provincia"] if period == "full" else ["marchio"]
-    kind = st.segmented_control("Group", kinds,
+    kind = st.pills("Group", kinds,
                                 format_func={"marchio": "Brand", "strada": "Road type",
                                              "provincia": "Province"}.get,
                                 default="marchio", key="group") or "marchio"
@@ -290,28 +302,25 @@ with tabs[1]:
             lat=gm["lat"], lon=gm["lon"], text=gm["provincia"],
             customdata=gm[["asimmetria_7g_lo", "asimmetria_7g_hi"]],
             marker=dict(size=12, color=gm["asimmetria_7g"], colorscale=th.DIVERGING,
-                        cmin=-lim, cmax=lim, line=dict(color="#ffffff", width=1),
+                        cmin=-lim, cmax=lim, line=dict(color=th.BG, width=1),
                         colorbar=dict(title=dict(text="asymmetry", side="right"),
                                       thickness=10, len=0.7, outlinewidth=0)),
             hovertemplate="<b>%{text}</b><br>asymmetry %{marker.color:+.2f}"
                           "<br>95%: %{customdata[0]:+.2f} to %{customdata[1]:+.2f}"
                           "<extra></extra>"))
-        fig.update_geos(fitbounds="locations", showframe=False, showcountries=True,
-                        countrycolor="#d9d9d9", showcoastlines=True,
-                        coastlinecolor="#cfcfcf", landcolor="#f4f5f7",
-                        showocean=True, oceancolor="#ffffff", bgcolor="#ffffff",
+        fig.update_geos(fitbounds="locations", showcountries=True, showcoastlines=True,
                         projection_type="mercator")
         fig.update_layout(height=620, margin=dict(l=0, r=0, t=10, b=0))
         th.show(fig)
         st.caption("One dot per province (mean position of its stations), whole period. "
-                   "Red: increases passed on faster than decreases. Province estimates "
+                   "Orange: increases passed on faster than decreases. Province estimates "
                    "are noisy: check the intervals in the table before comparing two "
                    "provinces.")
     g = g.sort_values("asimmetria_7g")
     color = th.COLOR["asymmetry"]
     fig = go.Figure(go.Scatter(
         x=g["asimmetria_7g"], y=g["gruppo"].astype(str), mode="markers",
-        marker=dict(size=10, color=color, line=dict(color="#ffffff", width=2)),
+        marker=dict(size=10, color=color, line=dict(color=th.BG, width=2)),
         error_x=dict(type="data", symmetric=False, color=th.rgba(color, 0.45),
                      thickness=2, width=0,
                      array=g["asimmetria_7g_hi"] - g["asimmetria_7g"],
@@ -462,7 +471,7 @@ with tabs[3]:
     d = d[d["carburante"] == fuel]
     measures = {"sd_cent": "Std. deviation (cents)", "cv": "Coefficient of variation",
                 "p90_p10_cent": "90th − 10th percentile (cents)"}
-    metric = st.segmented_control("Measure", list(measures), format_func=measures.get,
+    metric = st.pills("Measure", list(measures), format_func=measures.get,
                                   default="sd_cent", key="measure") or "sd_cent"
     th.section("Price dispersion inside provinces",
                "Self service, off motorway, averaged over provinces. From 1 August 2023 "
@@ -472,7 +481,7 @@ with tabs[3]:
                                hovertemplate="%{x|%-d %b %Y}: %{y:.3f}<extra></extra>"))
     ref = pd.Timestamp("2023-08-01")
     fig.add_vrect(x0=ref - pd.DateOffset(months=6), x1=ref + pd.DateOffset(months=6),
-                  fillcolor=th.rgba(th.BLUE, 0.05), line_width=0)
+                  fillcolor=th.rgba(th.FUEL_B, 0.06), line_width=0)
     th.ref_line(fig, x=ref.timestamp() * 1000, label="sign mandatory")
     fig.update_layout(height=420, showlegend=False, yaxis_title=measures[metric])
     th.show(fig)
@@ -542,3 +551,13 @@ with tabs[4]:
 # ---------------------------------------------------------------- Method
 with tabs[5]:
     st.markdown((ROOT / "docs" / "metodo.md").read_text(encoding="utf-8"))
+
+# ---------------------------------------------------------------- footer
+th.footer(
+    author="Othman Niass", linkedin=LINKEDIN, github=GITHUB,
+    sources="MIMIT fuel price open data (daily prices at 8:00 and station registry) · "
+            "Brent crude and EIA New York Harbor spot prices (FRED) · EUR/USD reference "
+            "rate (European Central Bank) · excise duties from the legal acts · EU Weekly "
+            "Oil Bulletin for validation.",
+    updated=f"Data through 30 September 2026 · last update {LAST_UPDATE}",
+    caveat="The data show patterns, not their cause.")
