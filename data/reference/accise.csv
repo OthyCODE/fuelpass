@@ -1,0 +1,23 @@
+data_inizio,data_fine,carburante,aliquota_eur_1000l,fonte
+2015-01-01,2022-03-21,benzina,728.40,EU Weekly Oil Bulletin excise sheet (IT since 2015-01-01); Normattiva DL 21/2022 (previous rate 728.40)
+2022-03-22,2022-11-30,benzina,478.40,DL 21/2022 art.1 (Normattiva) and extensions listed on temi.camera.it tl18_accise (-25 cent/l)
+2022-12-01,2022-12-31,benzina,578.40,DL 176/2022 (temi.camera.it tl18_accise: cut reduced from 1 Dec 2022 to -15 cent/l)
+2023-01-01,2025-05-14,benzina,728.40,EU Weekly Oil Bulletin excise sheet (IT since 2023-01-01); temi.camera.it: 2022 cuts ended 31 Dec 2022
+2025-05-15,2025-12-31,benzina,713.40,EU Weekly Oil Bulletin excise sheet (IT since 2025-05-15); DM 14 May 2025 under DLgs 43/2025 (-1.5 cent/l)
+2026-01-01,2026-03-18,benzina,672.90,Legge 199/2025 art.1 c.129 (temi.camera.it); EU Weekly Oil Bulletin (IT since 2026-01-01)
+2026-03-19,2026-05-01,benzina,472.90,DL 33/2026 art.2 and DL 42/2026 (temi.camera.it); EU Weekly Oil Bulletin (IT since 2026-03-19)
+2026-05-02,2026-07-03,benzina,622.90,DL 63/2026; DL 89/2026; DI 5 June 2026 (temi.camera.it: -5 cent/l kept until 3 Jul 2026)
+2026-07-04,2026-09-30,benzina,672.90,End of cut after 3 Jul 2026 (temi.camera.it); EU Weekly Oil Bulletin (IT 672.9 since 2026-07-06 bulletin). Table stops at end of price data
+2015-01-01,2022-03-21,gasolio,617.40,EU Weekly Oil Bulletin excise sheet (IT since 2015-01-01); Normattiva DL 21/2022 (previous rate 617.40)
+2022-03-22,2022-11-30,gasolio,367.40,DL 21/2022 art.1 (Normattiva) and extensions listed on temi.camera.it tl18_accise (-25 cent/l)
+2022-12-01,2022-12-31,gasolio,467.40,DL 176/2022 (temi.camera.it tl18_accise: cut reduced from 1 Dec 2022 to -15 cent/l)
+2023-01-01,2025-05-14,gasolio,617.40,EU Weekly Oil Bulletin excise sheet (IT since 2023-01-01); temi.camera.it: 2022 cuts ended 31 Dec 2022
+2025-05-15,2025-12-31,gasolio,632.40,EU Weekly Oil Bulletin excise sheet (IT since 2025-05-15); DM 14 May 2025 under DLgs 43/2025 (+1.5 cent/l)
+2026-01-01,2026-03-18,gasolio,672.90,Legge 199/2025 art.1 c.129 (temi.camera.it); EU Weekly Oil Bulletin (IT since 2026-01-01)
+2026-03-19,2026-05-22,gasolio,472.90,DL 33/2026 art.2; DL 42/2026; DL 63/2026 and DI 8 May 2026 (temi.camera.it: -20 cent/l)
+2026-05-23,2026-06-06,gasolio,572.90,DL 89/2026 (temi.camera.it: -10 cent/l); EU Weekly Oil Bulletin (IT 572.9 since 2026-05-25 bulletin)
+2026-06-07,2026-07-03,gasolio,622.90,DI 5 June 2026 (temi.camera.it: -5 cent/l); EU Weekly Oil Bulletin (IT since 2026-06-07)
+2026-07-04,2026-07-27,gasolio,672.90,End of cut after 3 Jul 2026 (temi.camera.it); EU Weekly Oil Bulletin (IT 672.9 since 2026-07-06 bulletin)
+2026-07-28,2026-09-17,gasolio,532.90,DI 27 Jul 2026; DL 133/2026; DI 20 Aug 2026; DL 153/2026; DI 4 Sep 2026; DL 157/2026 (temi.camera.it: -14 cent/l)
+2026-09-18,2026-09-25,gasolio,572.90,DL 162/2026 (temi.camera.it: -10 cent/l)
+2026-09-26,2026-09-30,gasolio,622.90,DL 162/2026 (temi.camera.it: -5 cent/l until 5 Oct 2026). Table stops at end of price data

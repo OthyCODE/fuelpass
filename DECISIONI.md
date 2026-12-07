@@ -1,1 +1,157 @@
 # Decisioni di progetto
+
+Ogni voce: data, scelta, alternativa scartata, motivo.
+
+## Sprint 0 – Ambiente
+
+### 2026-12-07 – Python 3.12 installato con uv
+- **Scelta:** Python 3.12.16 scaricato con `uv python install 3.12`, ambiente in `.venv`.
+- **Scartata:** usare Python 3.13 già presente sul Mac.
+- **Motivo:** CLAUDE.md richiede 3.12; uv lo installa nella cartella utente senza toccare il Python di sistema.
+
+### 2026-12-07 – Versioni dei pacchetti fissate
+- **Scelta:** `requirements.txt` con versioni esatte (`pandas==3.1.2`, ...). Aggiunto `openpyxl` per leggere il Weekly Oil Bulletin (Excel).
+- **Scartata:** nomi dei pacchetti senza versione.
+- **Motivo:** chi clona il progetto ottiene lo stesso ambiente e gli stessi risultati.
+
+## Sprint 1 – Download e struttura dei dati
+
+### 2026-12-07 – Archivi lasciati compressi, letti direttamente dal .tar.gz
+- **Scelta:** `download.py` scarica i 38 archivi (Q1 2022 – Q3 2026) e non li estrae; `clean.py` legge i CSV dentro l'archivio, un trimestre alla volta. `--extract 2022_1` estrae un trimestre solo per ispezione.
+- **Scartata:** estrarre tutto in `data/raw`.
+- **Motivo:** un trimestre estratto occupa ~620 MB, 19 trimestri ~12 GB; sul disco ci sono 11 GB liberi.
+
+### 2026-12-07 – Periodo: da gennaio 2022 al 30 settembre 2026
+- **Scelta:** l'analisi si ferma all'ultimo trimestre pubblicato nell'archivio MIMIT (Q3 2026).
+- **Scartata:** aggiungere ottobre-dicembre 2026 dai file giornalieri correnti.
+- **Motivo:** i file correnti contengono solo il giorno di oggi, non lo storico; Q4 2026 non è ancora nell'archivio.
+
+### 2026-12-07 – Codici HTML nei testi
+- **Scelta:** prima di separare i campi si decodificano solo le vere entità HTML (`&#039;`, `&#x..;`, `&amp;`, `&quot;`, `&apos;`, `&lt;`, `&gt;`, `&nbsp;`). Se il carattere decodificato è il separatore diventa uno spazio.
+- **Scartata:** (a) scartare le righe con campi in più (733 righe nel solo Q1 2022); (b) decodificare tutto ciò che somiglia a `&xxx;`.
+- **Motivo:** (a) perderemmo distributori validi; (b) testato: rompe 1.286 righe, perché testi come `BAR&C;` contengono un `&` seguito dal separatore vero.
+
+### 2026-12-07 – Separatore riconosciuto file per file
+- **Scelta:** il separatore è `|` se nell'intestazione ci sono più `|` che `;`, altrimenti `;`.
+- **Scartata:** separatore fisso.
+- **Motivo:** il MIMIT è passato da `;` a `|` il 10 febbraio 2026.
+
+### 2026-12-07 – Intestazione sconosciuta = errore
+- **Scelta:** `clean.py` traduce i nomi delle colonne con un dizionario; se trova un nome non previsto si ferma con un errore.
+- **Scartata:** indovinare la colonna per posizione.
+- **Motivo:** CLAUDE.md: non inventare colonne. Un cambio di formato deve essere visto, non nascosto.
+
+### 2026-12-07 – Sigla "NA" = Napoli
+- **Scelta:** tutti i CSV si leggono con `keep_default_na=False`.
+- **Scartata:** impostazioni di default di pandas.
+- **Motivo:** pandas trasforma la sigla di Napoli "NA" in valore mancante.
+
+## Sprint 2 – Pulizia
+
+### 2026-12-07 – Carburanti: solo "Benzina" e "Gasolio" con il nome semplice
+- **Scelta:** si tengono solo le righe con `descCarburante` esattamente uguale a "Benzina" o "Gasolio".
+- **Scartata:** includere prodotti premium di marca (Blue Diesel, Hi-Q Diesel, Blue Super, ...).
+- **Motivo:** i premium hanno prezzi e qualità diversi e non sono offerti da tutti i marchi: mescolarli renderebbe i confronti tra marchi non omogenei. "Benzina" e "Gasolio" sono anche i prodotti usati dal MIMIT per i prezzi medi.
+
+### 2026-12-07 – Filtro 1,00–3,00 euro/litro
+- **Scelta:** si eliminano i prezzi fuori da 1,00–3,00 €/l; il numero di righe tolte, per trimestre e carburante, è in `outputs/qa/clean_log.csv`.
+- **Scartata:** filtri statistici (es. ±3 deviazioni standard dalla media del giorno).
+- **Motivo:** regola fissata in CLAUDE.md; semplice da spiegare. In Q1 2022 toglie 22.770 righe su 6,1 milioni (0,4%).
+
+### 2026-12-07 – Duplicati
+- **Scelta:** se lo stesso distributore ha più prezzi per carburante, modalità e giorno, si tiene quello con `dtComu` più recente.
+- **Scartata:** media dei prezzi duplicati.
+- **Motivo:** il prezzo comunicato per ultimo è quello in vigore alle 8.
+
+### 2026-12-07 – Anomalie di formato trovate durante la pulizia
+- **Scelta:** (a) l'intestazione è la prima riga che inizia con `idImpianto`; (b) `dtComu` si legge in due formati, `21/12/2022 13:30:08` e `2022-12-21 13:30:08`; (c) un giorno presente due volte nello stesso archivio (8 luglio 2022) viene trattato dalla regola sui duplicati.
+- **Scartata:** (a) intestazione sempre alla riga 2; (b) un solo formato di data; (c) scartare il giorno ripetuto.
+- **Motivo:** (a) il file del 30 dicembre 2024 ripete la riga "Estrazione del"; (b) con un solo formato 203.956 righe di fine 2022 risultavano illeggibili; (c) le due copie descrivono lo stesso giorno, quindi basta tenere il prezzo comunicato per ultimo.
+
+### 2026-12-07 – Province e regioni
+- **Scelta:** tabella `data/reference/province.csv` costruita dall'elenco ISTAT dei comuni (sigla → regione). Le vecchie province sarde presenti nei dati 2022 (OT, CI, VS, OG) sono aggiunte a mano con regione Sardegna. Ogni distributore riceve la provincia dell'ultima anagrafica in cui compare.
+- **Scartata:** provincia diversa giorno per giorno.
+- **Motivo:** la Sardegna ha cambiato province durante il periodo; con la provincia fissa ogni distributore resta nello stesso gruppo per tutta l'analisi.
+
+### 2026-12-07 – Tipo di strada: solo autostrada / non autostrada
+- **Scelta:** variabile `autostrada` = 1 se `Tipo Impianto` è "Autostradale", 0 altrimenti.
+- **Scartata:** usare le categorie originali (Altro, Strada Statale, Stradale).
+- **Motivo:** il 17 marzo 2022 il MIMIT ha unito "Altro" e "Strada Statale" in "Stradale": solo la distinzione autostrada / resto è confrontabile nel tempo.
+
+## Sprint 3 – Costi e accise
+
+### 2026-12-07 – Tabella delle accise
+- **Scelta:** `data/reference/accise.csv` costruita a mano. Date di inizio e fine dagli atti normativi elencati dal Servizio Studi della Camera (temi.camera.it, tema "accise") e da Normattiva; aliquote confrontate con il foglio "Excise duties" del Weekly Oil Bulletin della Commissione UE.
+- **Scartata:** usare solo il Weekly Oil Bulletin.
+- **Motivo:** il Bulletin a volte data le modifiche al lunedì della settimana di pubblicazione invece che al giorno di entrata in vigore e non riporta alcune modifiche (es. dicembre 2022). La tabella viene verificata sui dati: nei giorni di cambio il prezzo medio alla pompa deve saltare di circa l'accisa × 1,22.
+
+### 2026-12-07 – Brent e cambio nei fine settimana
+- **Scelta:** nei giorni senza quotazione (fine settimana, festivi) si usa l'ultimo valore disponibile di Brent e cambio.
+- **Scartata:** togliere dall'analisi i fine settimana.
+- **Motivo:** i distributori cambiano prezzo anche nel fine settimana; il costo che conoscono è l'ultimo quotato.
+
+## Controlli
+
+### 2026-12-07 – Controllo sprint 2 senza lo storico delle medie MIMIT
+- **Scelta:** (A) confronto, nello stesso giorno, tra le nostre medie regionali e il file ufficiale `MediaRegionaleStradale.csv`, ricostruite con la stessa regola MIMIT (self, fuori autostrada, prezzi comunicati negli ultimi 8 giorni); (B) confronto, su tutti i lunedì 2022-2026, tra la nostra media nazionale e il prezzo italiano del Weekly Oil Bulletin UE, che il Ministero invia ogni settimana.
+- **Scartata:** cercare le medie storiche in comunicati stampa o siti terzi.
+- **Motivo:** il MIMIT pubblica solo la media del giorno corrente (nessun archivio); il Bulletin è una fonte ufficiale con tutta la serie.
+
+### 2026-12-07 – Controllo sprint 3 con il prezzo "senza tasse" del Weekly Oil Bulletin
+- **Scelta:** il prezzo industriale settimanale si prende dal foglio "Prices wo taxes" del Bulletin (Italia).
+- **Scartata:** il file settimanale della DGSAIE.
+- **Motivo:** il vecchio sito DGSAIE (dgsaie.mise.gov.it) rimanda a un sito MASE costruito in JavaScript, da cui non è stato possibile trovare il file; il Bulletin contiene lo stesso dato.
+
+## Analisi
+
+### 2026-12-07 – Prezzi usati nelle medie
+- **Scelta:** solo prezzi comunicati negli ultimi 8 giorni (`recente = 1`), come nelle medie ufficiali MIMIT.
+- **Scartata:** tutti i prezzi presenti nel file, anche se vecchi di mesi.
+- **Motivo:** un prezzo non aggiornato da mesi spesso appartiene a un impianto che non comunica più; con la regola MIMIT le nostre medie coincidono con quelle ufficiali.
+
+### 2026-12-07 – Rockets and feathers: modello
+- **Scelta:** modello a correzione d'errore asimmetrico su dati giornalieri (Borenstein, Cameron e Gilbert 1997): 14 giorni di ritardi del costo, 7 del prezzo, errori standard Newey-West (7 ritardi); variabile dipendente = prezzo netto medio del gruppo; costo = Brent in €/l. Risposte cumulate simulate per ±1 centesimo; intervalli al 95% con 500 estrazioni dei coefficienti.
+- **Scartata:** (a) regressione semplice di Δprezzo su Δcosto+ e Δcosto−; (b) dati settimanali.
+- **Motivo:** (a) senza correzione d'errore il modello ignora che il prezzo torna verso il legame di lungo periodo; (b) con dati settimanali si perde proprio la velocità di aggiustamento, che si misura in giorni.
+
+### 2026-12-07 – Rockets and feathers: gruppi
+- **Scelta:** stima nazionale per self e servito; per marchio, tipo di strada e provincia solo self. Marchi: gli 8 con più distributori, più "Pompe Bianche", più "Altri marchi". Un gruppo-giorno entra solo con almeno 5 prezzi.
+- **Scartata:** un modello per ogni marchio esistente.
+- **Motivo:** molti marchi hanno pochi impianti e stime troppo rumorose; il self è la modalità più diffusa e quella delle medie ufficiali.
+
+### 2026-12-07 – Accise: misura del passaggio alla pompa
+- **Scelta:** per ogni cambio di aliquota, stessi distributori dal giorno prima fino a 14 giorni dopo; passaggio = Δprezzo / (Δaccisa × 1,22). Quando l'accisa cambia per un solo carburante (o in modo diverso), stima differenza-nelle-differenze con l'altro carburante come controllo.
+- **Scartata:** confrontare le medie nazionali prima/dopo senza tenere fissi i distributori.
+- **Motivo:** tenere fissi i distributori evita che entrate e uscite dal campione spostino la media; il controllo con l'altro carburante toglie l'effetto del petrolio negli stessi giorni.
+
+### 2026-12-07 – Cartello del prezzo medio: misura e modello
+- **Scelta:** dispersione dentro ogni provincia (deviazione standard, coefficiente di variazione, differenza tra 90° e 10° percentile) dei prezzi self fuori autostrada; serie storica interrotta sul 1° agosto 2023 con trend, Brent e volatilità del Brent (finestra 6 mesi, controllo 12 mesi); panel di province con effetti fissi (linearmodels).
+- **Scartata:** differenza-nelle-differenze con un gruppo di controllo.
+- **Motivo:** l'obbligo vale per tutti i distributori italiani, anche in autostrada (con la media nazionale): non esiste un gruppo non trattato. Il risultato descrive cosa è cambiato intorno alla data, non un effetto causale.
+
+## Decisioni prese durante l'analisi
+
+### 2026-12-07 – Righe dell'anagrafica con il separatore dentro il testo
+- **Scelta:** riparare le righe con campi in più. Il codice è il primo campo, comune, provincia e coordinate sono gli ultimi quattro, il tipo di impianto si riconosce dal valore e il marchio è il campo prima del tipo. 18.563 righe riparate, contate nel log.
+- **Scartata:** scartare queste righe.
+- **Motivo:** nel 2026 sono circa 100 impianti al giorno, quasi tutti "Pompe Bianche". Scartarli toglierebbe proprio un gruppo da confrontare con i marchi.
+
+### 2026-12-07 – Allineamento con il Weekly Oil Bulletin: media di 7 giorni
+- **Scelta:** il valore del Bulletin di un lunedì si confronta con la media dei 7 giorni che finiscono quel lunedì.
+- **Scartata:** il solo prezzo del lunedì.
+- **Motivo:** testate più finestre (lunedì, 5, 7, 14 giorni, spostate da 0 a 7 giorni). La media di 7 giorni dà l'errore medio più basso (0,66 centesimi contro 0,81) e la quota più alta di settimane entro 1 centesimo (86% contro 80%). Resta uno scarto medio di +0,47 centesimi, forse perché il Ministero pesa i prezzi per i volumi (non verificato).
+
+### 2026-12-07 – Date della tabella accise confermate sui dati giornalieri
+- **Scelta:** si tengono le date di legge (1 dicembre 2022, 26 settembre 2026) anche dove il Bulletin indica il lunedì successivo.
+- **Scartata:** usare le date del Bulletin.
+- **Motivo:** nei dati giornalieri il prezzo alla pompa salta già il giorno della data di legge: alle 8 di mattina è passato il 31-37% della variazione, il giorno dopo il 64-74%.
+
+### 2026-12-07 – Rockets and feathers: periodo di controllo 2023-2025
+- **Scelta:** oltre al periodo intero, si stimano il modello nazionale e quelli per marchio sul solo 2023-2025.
+- **Scartata:** presentare solo il periodo intero.
+- **Motivo:** il 2022 (crisi energetica, gasolio all'ingrosso staccato dal greggio) e il 2026 (picco del petrolio, tagli d'emergenza) possono creare un'asimmetria "finta" se il costo è misurato con il Brent. Il controllo serve a capire se il risultato regge senza quegli anni. Esito: non regge (asimmetria non distinguibile da zero sul 2023-2025).
+
+### 2026-12-07 – Accise: passaggio corretto per i costi
+- **Scelta:** oltre al passaggio grezzo e alla differenza-nelle-differenze, una versione corretta per i costi. Il modello nazionale prevede il prezzo netto dei giorni dopo il cambio usando la storia vera fino al giorno prima e il Brent effettivo; il passaggio corretto è (Δprezzo − 1,22 × Δnetto previsto) / Δtassa.
+- **Scartata:** solo il passaggio grezzo.
+- **Motivo:** a marzo 2026 il Brent è salito di circa il 70% nelle stesse settimane del taglio. Il dato grezzo (circa 50%) confonde il taglio con il rincaro del petrolio. La versione corretta dipende dal modello e va letta come stima, insieme alle altre due.

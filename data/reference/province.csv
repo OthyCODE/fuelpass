@@ -1,0 +1,112 @@
+sigla,provincia,regione,ripartizione,area_mimit
+AG,Agrigento,Sicilia,Isole,Sicilia
+AL,Alessandria,Piemonte,Nord-ovest,Piemonte
+AN,Ancona,Marche,Centro,Marche
+AO,Valle d'Aosta/Vallée d'Aoste,Valle d'Aosta/Vallée d'Aoste,Nord-ovest,Valle d'Aosta
+AP,Ascoli Piceno,Marche,Centro,Marche
+AQ,L'Aquila,Abruzzo,Sud,Abruzzo
+AR,Arezzo,Toscana,Centro,Toscana
+AT,Asti,Piemonte,Nord-ovest,Piemonte
+AV,Avellino,Campania,Sud,Campania
+BA,Bari,Puglia,Sud,Puglia
+BG,Bergamo,Lombardia,Nord-ovest,Lombardia
+BI,Biella,Piemonte,Nord-ovest,Piemonte
+BL,Belluno,Veneto,Nord-est,Veneto
+BN,Benevento,Campania,Sud,Campania
+BO,Bologna,Emilia-Romagna,Nord-est,Emilia Romagna
+BR,Brindisi,Puglia,Sud,Puglia
+BS,Brescia,Lombardia,Nord-ovest,Lombardia
+BT,Barletta-Andria-Trani,Puglia,Sud,Puglia
+BZ,Bolzano/Bozen,Trentino-Alto Adige/Südtirol,Nord-est,Bolzano
+CA,Cagliari,Sardegna,Isole,Sardegna
+CB,Campobasso,Molise,Sud,Molise
+CE,Caserta,Campania,Sud,Campania
+CH,Chieti,Abruzzo,Sud,Abruzzo
+CI,Carbonia-Iglesias,Sardegna,Isole,Sardegna
+CL,Caltanissetta,Sicilia,Isole,Sicilia
+CN,Cuneo,Piemonte,Nord-ovest,Piemonte
+CO,Como,Lombardia,Nord-ovest,Lombardia
+CR,Cremona,Lombardia,Nord-ovest,Lombardia
+CS,Cosenza,Calabria,Sud,Calabria
+CT,Catania,Sicilia,Isole,Sicilia
+CZ,Catanzaro,Calabria,Sud,Calabria
+EN,Enna,Sicilia,Isole,Sicilia
+FC,Forlì-Cesena,Emilia-Romagna,Nord-est,Emilia Romagna
+FE,Ferrara,Emilia-Romagna,Nord-est,Emilia Romagna
+FG,Foggia,Puglia,Sud,Puglia
+FI,Firenze,Toscana,Centro,Toscana
+FM,Fermo,Marche,Centro,Marche
+FR,Frosinone,Lazio,Centro,Lazio
+GE,Genova,Liguria,Nord-ovest,Liguria
+GO,Gorizia,Friuli-Venezia Giulia,Nord-est,Friuli Venezia Giulia
+GR,Grosseto,Toscana,Centro,Toscana
+IM,Imperia,Liguria,Nord-ovest,Liguria
+IS,Isernia,Molise,Sud,Molise
+KR,Crotone,Calabria,Sud,Calabria
+LC,Lecco,Lombardia,Nord-ovest,Lombardia
+LE,Lecce,Puglia,Sud,Puglia
+LI,Livorno,Toscana,Centro,Toscana
+LO,Lodi,Lombardia,Nord-ovest,Lombardia
+LT,Latina,Lazio,Centro,Lazio
+LU,Lucca,Toscana,Centro,Toscana
+MB,Monza e della Brianza,Lombardia,Nord-ovest,Lombardia
+MC,Macerata,Marche,Centro,Marche
+ME,Messina,Sicilia,Isole,Sicilia
+MI,Milano,Lombardia,Nord-ovest,Lombardia
+MN,Mantova,Lombardia,Nord-ovest,Lombardia
+MO,Modena,Emilia-Romagna,Nord-est,Emilia Romagna
+MS,Massa-Carrara,Toscana,Centro,Toscana
+MT,Matera,Basilicata,Sud,Basilicata
+NA,Napoli,Campania,Sud,Campania
+NO,Novara,Piemonte,Nord-ovest,Piemonte
+NU,Nuoro,Sardegna,Isole,Sardegna
+OG,Ogliastra,Sardegna,Isole,Sardegna
+OR,Oristano,Sardegna,Isole,Sardegna
+OT,Olbia-Tempio,Sardegna,Isole,Sardegna
+PA,Palermo,Sicilia,Isole,Sicilia
+PC,Piacenza,Emilia-Romagna,Nord-est,Emilia Romagna
+PD,Padova,Veneto,Nord-est,Veneto
+PE,Pescara,Abruzzo,Sud,Abruzzo
+PG,Perugia,Umbria,Centro,Umbria
+PI,Pisa,Toscana,Centro,Toscana
+PN,Pordenone,Friuli-Venezia Giulia,Nord-est,Friuli Venezia Giulia
+PO,Prato,Toscana,Centro,Toscana
+PR,Parma,Emilia-Romagna,Nord-est,Emilia Romagna
+PT,Pistoia,Toscana,Centro,Toscana
+PU,Pesaro e Urbino,Marche,Centro,Marche
+PV,Pavia,Lombardia,Nord-ovest,Lombardia
+PZ,Potenza,Basilicata,Sud,Basilicata
+RA,Ravenna,Emilia-Romagna,Nord-est,Emilia Romagna
+RC,Reggio Calabria,Calabria,Sud,Calabria
+RE,Reggio nell'Emilia,Emilia-Romagna,Nord-est,Emilia Romagna
+RG,Ragusa,Sicilia,Isole,Sicilia
+RI,Rieti,Lazio,Centro,Lazio
+RM,Roma,Lazio,Centro,Lazio
+RN,Rimini,Emilia-Romagna,Nord-est,Emilia Romagna
+RO,Rovigo,Veneto,Nord-est,Veneto
+SA,Salerno,Campania,Sud,Campania
+SI,Siena,Toscana,Centro,Toscana
+SO,Sondrio,Lombardia,Nord-ovest,Lombardia
+SP,La Spezia,Liguria,Nord-ovest,Liguria
+SR,Siracusa,Sicilia,Isole,Sicilia
+SS,Sassari,Sardegna,Isole,Sardegna
+SU,Sud Sardegna,Sardegna,Isole,Sardegna
+SV,Savona,Liguria,Nord-ovest,Liguria
+TA,Taranto,Puglia,Sud,Puglia
+TE,Teramo,Abruzzo,Sud,Abruzzo
+TN,Trento,Trentino-Alto Adige/Südtirol,Nord-est,Trento
+TO,Torino,Piemonte,Nord-ovest,Piemonte
+TP,Trapani,Sicilia,Isole,Sicilia
+TR,Terni,Umbria,Centro,Umbria
+TS,Trieste,Friuli-Venezia Giulia,Nord-est,Friuli Venezia Giulia
+TV,Treviso,Veneto,Nord-est,Veneto
+UD,Udine,Friuli-Venezia Giulia,Nord-est,Friuli Venezia Giulia
+VA,Varese,Lombardia,Nord-ovest,Lombardia
+VB,Verbano-Cusio-Ossola,Piemonte,Nord-ovest,Piemonte
+VC,Vercelli,Piemonte,Nord-ovest,Piemonte
+VE,Venezia,Veneto,Nord-est,Veneto
+VI,Vicenza,Veneto,Nord-est,Veneto
+VR,Verona,Veneto,Nord-est,Veneto
+VS,Medio Campidano,Sardegna,Isole,Sardegna
+VT,Viterbo,Lazio,Centro,Lazio
+VV,Vibo Valentia,Calabria,Sud,Calabria
