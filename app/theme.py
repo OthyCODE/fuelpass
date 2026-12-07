@@ -74,10 +74,68 @@ def register_template() -> None:
     pio.templates.default = "fuelpass_dark"
 
 
-def show(fig: go.Figure) -> None:
-    """Draw a Plotly figure with our template (not Streamlit's) and no toolbar."""
-    st.plotly_chart(fig, width="stretch", theme=None,
-                    config={"displayModeBar": False, "displaylogo": False})
+# Buttons kept in the Plotly toolbar: zoom in, zoom out, reset, download PNG.
+MODEBAR_XY = ["zoomIn2d", "zoomOut2d", "autoScale2d", "toImage"]
+MODEBAR_GEO = ["zoomInGeo", "zoomOutGeo", "resetGeo", "toImage"]
+PERIODS = [dict(count=6, label="6M", step="month", stepmode="backward"),
+           dict(count=1, label="1Y", step="year", stepmode="backward"),
+           dict(count=2, label="2Y", step="year", stepmode="backward"),
+           dict(label="All", step="all")]
+
+
+def _is_date(values) -> bool:
+    return getattr(values, "dtype", None) is not None and values.dtype.kind == "M"
+
+
+def chart(fig: go.Figure, unit: str = "", fmt: str = ".2f",
+          x_label: str = "Day") -> None:
+    """Draw any Plotly figure the same way: no drag or wheel zoom, a minimal toolbar,
+    unified hover with a spike line, and period buttons + range slider on date axes.
+
+    unit / fmt: how line values read in the hover label (e.g. "€/l", ".2f" or ".2%").
+    x_label: hover title for numeric x axes (days around an event).
+    """
+    geo = any(t.type == "scattergeo" for t in fig.data)
+    lines = not geo and all(t.type == "scatter" and (t.mode or "lines") == "lines"
+                            for t in fig.data)
+    dates = lines and any(_is_date(t.x) for t in fig.data)
+
+    fig.update_layout(
+        dragmode=False,                       # dragging scrolls the page, never zooms
+        modebar=dict(bgcolor="rgba(0,0,0,0)", color=INK_3, activecolor=FUEL_A,
+                     orientation="h"))
+
+    if lines:
+        value = f"%{{y:{fmt}}}" + (f" {unit}" if unit else "")
+        for t in fig.data:
+            if t.hoverinfo != "skip":
+                t.hovertemplate = value
+        fig.update_layout(hovermode="x unified", hoverdistance=-1)
+        fig.update_xaxes(showspikes=True, spikemode="across", spikesnap="cursor",
+                         spikethickness=1, spikedash="solid",
+                         spikecolor="rgba(255,255,255,0.35)")
+        if not dates:
+            fig.update_xaxes(unifiedhovertitle=dict(text=f"{x_label} %{{x}}"))
+
+    if dates:
+        fig.update_xaxes(
+            hoverformat="%-d %b %Y",
+            rangeselector=dict(
+                buttons=PERIODS, x=0, xanchor="left", y=1.02, yanchor="bottom",
+                bgcolor="rgba(255,255,255,0.04)", activecolor=rgba(FUEL_A, 0.28),
+                bordercolor="rgba(255,255,255,0.12)", borderwidth=1,
+                font=dict(color=INK, size=12)),
+            rangeslider=dict(visible=True, thickness=0.07, bgcolor="rgba(255,255,255,0.03)",
+                             bordercolor="rgba(255,255,255,0.12)", borderwidth=1))
+        # legend at the very top, period buttons between legend and plot
+        has_legend = fig.layout.showlegend is not False and len(fig.data) > 1
+        fig.update_layout(legend=dict(yref="container", y=0.985, yanchor="top"),
+                          margin=dict(t=86 if has_legend else 48))
+
+    st.plotly_chart(fig, width="stretch", theme=None, config=dict(
+        displayModeBar=True, displaylogo=False, scrollZoom=False,
+        modeBarButtons=[MODEBAR_GEO if geo else MODEBAR_XY],
+        toImageButtonOptions=dict(format="png", filename="fuelpass_chart", scale=2)))
 
 
 def ref_line(fig: go.Figure, y: float | None = None, x=None, label: str = "") -> None:
@@ -232,8 +290,13 @@ h1, h2, h3, h4 {{ font-family: {HEAD_FONT}; letter-spacing: -0.02em; }}
 @keyframes fpBob {{ 0%, 100% {{ transform: translateY(0); }} 50% {{ transform: translateY(-4px); }} }}
 @keyframes fpFlame {{ from {{ transform: scaleY(0.7); }} to {{ transform: scaleY(1.15); }} }}
 @keyframes fpSway {{ 0%, 100% {{ transform: rotate(-9deg) translateY(0); }} 50% {{ transform: rotate(9deg) translateY(3px); }} }}
+/* charts fade in when redrawn */
+.stPlotlyChart {{ animation: fp-fade .45s ease both; }}
+@keyframes fp-fade {{ from {{ opacity: 0; transform: translateY(6px); }} to {{ opacity: 1; transform: none; }} }}
+.modebar-btn {{ border-radius: 6px; }}
 @media (prefers-reduced-motion: reduce) {{
   .fp-draw, .fp-draw2 {{ animation: none; stroke-dashoffset: 0; }}
+  .stPlotlyChart {{ animation: none; }}
   .fp-rocket, .fp-feather {{ animation: none; opacity: 1; }}
   .fp-flame {{ animation: none; }}
 }}

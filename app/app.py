@@ -162,7 +162,7 @@ with tabs[0]:
                         hovertemplate="%{y:.3f} €/l")
     fig.update_layout(height=470, hovermode="x unified",
                       yaxis=dict(title="euro per litre", tickformat=".2f"))
-    th.show(fig)
+    th.chart(fig, unit="€/l")
     th.note(
         f"<b>What to look at:</b> the gap between the {th.swatch(th.COLOR['net'])}orange "
         f"line (net price) and the {th.swatch(th.COLOR['brent'])}teal line (crude oil) is "
@@ -230,7 +230,7 @@ with tabs[1]:
         fig.update_layout(height=400, hovermode="x unified",
                           xaxis_title="days after the change",
                           yaxis_title="cumulative response (cents)")
-        th.show(fig)
+        th.chart(fig, unit="cents")
     with c2:
         col = th.COLOR["asymmetry"]
         fig = go.Figure()
@@ -245,7 +245,7 @@ with tabs[1]:
         fig.update_layout(height=400, hovermode="x unified",
                           xaxis_title="days after the change",
                           yaxis_title="asymmetry (cents per cent of cost)")
-        th.show(fig)
+        th.chart(fig, unit="cents", fmt="+.2f")
     th.note(
         "Over the whole period the data show a clear asymmetry for diesel at 7 days. On "
         "2023–2025 alone it is small and not distinguishable from zero, for both fuels and "
@@ -278,7 +278,7 @@ with tabs[1]:
                       yaxis_title="asymmetry at 7 days",
                       xaxis=dict(type="category", title=None,
                                  categoryorder="array", categoryarray=period_order))
-    th.show(fig)
+    th.chart(fig)
     r["costo"] = r["costo"].map(cost_label)
     table(r, {"costo": "Cost", "periodo": "Period",
               "risposta_aumento_7g": num("Increase, 7d", help="Response to a 1-cent cost increase after 7 days"),
@@ -316,7 +316,7 @@ with tabs[1]:
         fig.update_geos(fitbounds="locations", showcountries=True, showcoastlines=True,
                         projection_type="mercator")
         fig.update_layout(height=620, margin=dict(l=0, r=0, t=10, b=0))
-        th.show(fig)
+        th.chart(fig)
         st.caption("One dot per province (mean position of its stations), whole period. "
                    "Orange: increases passed on faster than decreases. Province estimates "
                    "are noisy: check the intervals in the table before comparing two "
@@ -336,7 +336,7 @@ with tabs[1]:
                       xaxis=dict(title="asymmetry at 7 days (cents per cent of cost)",
                                  showgrid=True, gridcolor=th.GRID, side="top"),
                       yaxis=dict(showgrid=False, title=None))
-    th.show(fig)
+    th.chart(fig)
     table(g, {"gruppo": "Group",
               "risposta_aumento_7g": num("Response to increase"),
               "risposta_calo_7g": num("Response to decrease"),
@@ -389,7 +389,7 @@ with tabs[2]:
     fig.update_layout(height=430, hovermode="x unified",
                       xaxis_title="days from the change",
                       yaxis=dict(title="share passed on", tickformat=".0%"))
-    th.show(fig)
+    th.chart(fig, fmt=".2%", x_label="Day from the change:")
 
     pr = pre[(pre["data_evento"] == day) & (pre["carburante"] == fuel)]
     if len(pr):
@@ -462,13 +462,13 @@ with tabs[2]:
             marker=dict(color=th.COLOR["grezzo"], line=dict(width=0)),
             text=[f"{v:.0%}" for v in b["passthrough_grezzo"]], textposition="outside",
             textfont=dict(color=th.INK_2, size=12), cliponaxis=False,
-            hovertemplate="<b>%{y}</b>: %{x:.1%}<extra></extra>"))
+            hovertemplate="<b>%{y}</b>: %{x:.2%}<extra></extra>"))
         fig.update_layout(height=34 * len(b) + 60, bargap=0.38, showlegend=False,
                           xaxis=dict(tickformat=".0%", showgrid=True, gridcolor=th.GRID,
                                      title=None),
                           yaxis=dict(showgrid=False, title=None),
                           margin=dict(l=8, r=40, t=10, b=8))
-        th.show(fig)
+        th.chart(fig)
 
 # ---------------------------------------------------------------- Price sign
 with tabs[3]:
@@ -489,7 +489,10 @@ with tabs[3]:
                   fillcolor=th.rgba(th.FUEL_B, 0.06), line_width=0)
     th.ref_line(fig, x=ref.timestamp() * 1000, label="sign mandatory")
     fig.update_layout(height=420, showlegend=False, yaxis_title=measures[metric])
-    th.show(fig)
+    if metric == "cv":
+        fig.update_yaxes(tickformat=".1%")
+    th.chart(fig, unit="" if metric == "cv" else "cents",
+             fmt=".2%" if metric == "cv" else ".2f")
     st.caption("Shaded: the ±6 months window used in the before/after comparison.")
     m = load_csv("cartello/modelli.csv")
     m = m.assign(
@@ -531,7 +534,7 @@ with tabs[4]:
                         hovertemplate="%{y:.3f} €/l")
         fig.update_layout(height=360, hovermode="x unified",
                           yaxis=dict(title="euro per litre", tickformat=".2f"))
-        th.show(fig)
+        th.chart(fig, unit="€/l")
 
     w = load_csv("qa/sprint2_settimanale.csv", ("data",))
     two_lines(w[w["carburante"] == fuel], "media_recenti", "wob_con_tasse",
